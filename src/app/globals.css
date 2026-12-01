@@ -1,26 +1,176 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+:root,
+html[data-paper="newsprint"] {
+  --paper: #ece6d8;
+  --desk: #d5cebd;
+  --ink: #110e0a;
+  --ink-muted: #29231b;
+  --rule: rgba(17, 14, 10, 0.28);
+  --ink-wash: rgba(17, 14, 10, 0.055);
+  --vermilion: #9e1c0e;
+  --cobalt: #0d35a8;
+  --photo-filter: sepia(0.16) contrast(1.05) brightness(0.98);
+}
+
+html[data-paper="white"] {
+  --paper: #ffffff;
+  --desk: #f5f6f8;
+  --ink: #111827;
+  --ink-muted: #4b5563;
+  --rule: #e5e7eb;
+  --ink-wash: #f5f6f8;
+  --vermilion: #c8102e;
+  --cobalt: #1b365d;
+  --photo-filter: none;
+}
+
+html[data-paper="evening"] {
+  --paper: #1b1916;
+  --desk: #11100d;
+  --ink: #ebe4d5;
+  --ink-muted: #a69d8b;
+  --rule: rgba(235, 228, 213, 0.24);
+  --ink-wash: rgba(235, 228, 213, 0.05);
+  --vermilion: #e05a47;
+  --cobalt: #6c96ff;
+  --photo-filter: brightness(0.92) contrast(1.04);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-masthead: var(--font-anton), Impact, "Arial Narrow", sans-serif;
+  --font-editorial: var(--font-newsreader), Georgia, "Times New Roman", serif;
+  --font-mono-meta: var(--font-ibm-mono), ui-monospace, SFMono-Regular, monospace;
+  --font-sans: var(--font-inter), system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  scroll-behavior: smooth;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--desk);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-weight: 500;
+  -webkit-font-smoothing: auto;
+  text-rendering: optimizeLegibility;
+  overflow-x: clip;
+}
+
+/* Full-bleed vintage archival newspaper sheet texture (strictly behind content, no outer gap) */
+.newspaper-sheet {
+  position: relative;
+  background-color: var(--paper);
+  background-image:
+    radial-gradient(ellipse at 14% 16%, rgb(146 112 66 / 0.08), transparent 44%),
+    radial-gradient(ellipse at 86% 74%, rgb(138 104 60 / 0.08), transparent 48%),
+    radial-gradient(ellipse at 50% 50%, transparent 58%, rgb(118 90 52 / 0.09) 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0.42  0 0 0 0 0.34  0 0 0 0 0.22  0 0 0 0.045 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23g)'/%3E%3C/svg%3E"),
+    linear-gradient(rgb(236 230 216 / 0.54), rgb(236 230 216 / 0.54)),
+    url("/images/crumpled-paper-bg.jpg");
+  background-size: auto, auto, auto, 220px 220px, auto, 900px auto;
+  background-repeat: no-repeat, no-repeat, no-repeat, repeat, no-repeat, repeat;
+  box-shadow: inset 0 0 70px rgb(112 86 50 / 0.1);
+}
+
+html[data-paper="white"] .newspaper-sheet {
+  background-color: var(--paper);
+  background-image: none;
+  box-shadow: none;
+}
+
+html[data-paper="evening"] .newspaper-sheet {
+  background-color: var(--paper);
+  background-image: none;
+  box-shadow: none;
+}
+
+.letterpress-ink {
+  text-shadow: 0.5px 0.5px 0 rgb(23 20 15 / 0.14);
+}
+
+/* Native <dialog> modal scroll containment (Modern Web Guidance) */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  background: rgb(17 16 13 / 0.72);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* Defer rendering strictly for below-the-fold sections */
+.deferred-section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto none auto 520px;
+}
+
+/* Typography helpers */
+.font-masthead {
+  font-family: var(--font-masthead);
+}
+
+.font-editorial {
+  font-family: var(--font-editorial);
+}
+
+.font-mono-meta {
+  font-family: var(--font-mono-meta);
+  font-weight: 500;
+}
+
+.newsprint-photo {
+  filter: var(--photo-filter);
+}
+
+.sheet-rule {
+  border-color: var(--ink);
+}
+
+.sheet-rule-double {
+  border-top: 2px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
+}
+
+/* Primary nav current page styling (color + border shape) */
+.nav-link[aria-current="page"] {
+  color: var(--vermilion);
+  font-weight: 600;
+}
+
+.nav-link[aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0.25rem;
+  inset-block-end: 0;
+  border-block-end: 2px solid var(--vermilion);
+}
+
+/* Keyboard focus clarity */
+:focus-visible {
+  outline: 2px solid var(--cobalt);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  * {
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+  header,
+  footer,
+  .no-print {
+    display: none !important;
+  }
 }
