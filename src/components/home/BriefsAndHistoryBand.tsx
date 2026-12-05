@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { Article } from "@/data/articles";
 import { ON_THIS_DAY } from "@/data/broadsheet";
 import { getArticlePrintMeta } from "@/lib/articles";
@@ -35,15 +36,17 @@ export function BriefsAndHistoryBand({ briefs }: { briefs: Article[] }) {
                 >
                   <Link
                     href={`/article/${item.slug}`}
-                    className="shrink-0 overflow-hidden border border-[var(--rule)] bg-[var(--ink-wash)]"
+                    className="newsprint-photo-frame shrink-0 overflow-hidden"
                   >
-                    <img
+                    <Image
                       src={item.image}
                       alt={item.title}
                       loading="lazy"
                       width={128}
                       height={88}
-                      className="newsprint-photo h-[88px] w-32 object-cover transition-transform duration-300 group-hover:scale-105"
+                      quality={75}
+                      sizes="128px"
+                      className="newsprint-photo h-[88px] w-32 object-cover object-[center_22%] transition-transform duration-300 group-hover:scale-105"
                     />
                   </Link>
                   <div className="min-w-0 flex-1">

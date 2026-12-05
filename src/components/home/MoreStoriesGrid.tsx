@@ -35,8 +35,7 @@ export function MoreStoriesGrid({ stories }: { stories: Article[] }) {
                   <EditorialPhoto
                     src={item.image}
                     alt={item.title}
-                    width={320}
-                    height={200}
+                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, (max-width: 1280px) 33vw, 25vw"
                     aspectClass="aspect-[16/10]"
                   />
                 </Link>

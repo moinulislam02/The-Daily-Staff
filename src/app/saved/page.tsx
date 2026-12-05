@@ -2,6 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { Bookmark, Trash2 } from "lucide-react";
 import { useBookmarks } from "@/components/BookmarkProvider";
 import { getArticleBySlug, getArticlePrintMeta } from "@/lib/articles";
@@ -62,14 +63,16 @@ export default function SavedArticlesPage() {
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-start flex-1">
                   <Link
                     href={`/article/${article.slug}`}
-                    className="shrink-0 border border-[var(--rule)] bg-[var(--ink-wash)] sm:w-44"
+                    className="newsprint-photo-frame shrink-0 sm:w-44"
                   >
-                    <img
+                    <Image
                       src={article.image}
                       alt={article.title}
                       width={200}
                       height={125}
-                      className="newsprint-photo aspect-[16/10] w-full object-cover"
+                      quality={75}
+                      sizes="(max-width: 640px) 100vw, 176px"
+                      className="newsprint-photo aspect-[16/10] w-full object-cover object-[center_22%]"
                     />
                   </Link>
                   <div>

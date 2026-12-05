@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import Image from "next/image";
 import { Suspense } from "react";
 import { Search } from "lucide-react";
 import { CATEGORIES } from "@/data/categories";
@@ -79,14 +80,16 @@ async function SearchResultsView({
             return (
               <li key={item.slug} className="py-5">
                 <article className="group flex flex-col gap-4 sm:flex-row sm:items-start">
-                  <Link href={`/article/${item.slug}`} className="shrink-0 border border-[var(--rule)] bg-[var(--ink-wash)] sm:w-48">
-                    <img
+                  <Link href={`/article/${item.slug}`} className="newsprint-photo-frame shrink-0 sm:w-48">
+                    <Image
                       src={item.image}
                       alt={item.title}
                       loading="lazy"
                       width={240}
                       height={150}
-                      className="newsprint-photo aspect-[16/10] w-full object-cover"
+                      quality={75}
+                      sizes="(max-width: 640px) 100vw, 192px"
+                      className="newsprint-photo aspect-[16/10] w-full object-cover object-[center_22%]"
                     />
                   </Link>
                   <div className="flex-1">

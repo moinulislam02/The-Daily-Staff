@@ -38,9 +38,9 @@ export function LeadBand({ lead, subStories, seconds }: LeadBandProps) {
                 alt={lead.title}
                 caption={lead.imageCaption}
                 credit={lead.imageCredit}
-                width={860}
-                height={500}
+                sizes="(max-width: 1024px) 100vw, 65vw"
                 aspectClass="aspect-[16/9]"
+                maxHeightClass="max-h-[520px]"
                 priority
               />
             </Link>
@@ -76,8 +76,7 @@ export function LeadBand({ lead, subStories, seconds }: LeadBandProps) {
                       <EditorialPhoto
                         src={sub.image}
                         alt={sub.title}
-                        width={400}
-                        height={240}
+                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 32vw"
                         aspectClass="aspect-[16/10]"
                       />
                     </Link>
@@ -119,8 +118,7 @@ export function LeadBand({ lead, subStories, seconds }: LeadBandProps) {
                 <EditorialPhoto
                   src={item.image}
                   alt={item.title}
-                  width={420}
-                  height={236}
+                  sizes="(max-width: 1024px) 100vw, 32vw"
                   aspectClass="aspect-[16/9]"
                 />
               </Link>

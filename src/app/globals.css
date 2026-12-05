@@ -10,7 +10,7 @@ html[data-paper="newsprint"] {
   --ink-wash: rgba(17, 14, 10, 0.055);
   --vermilion: #9e1c0e;
   --cobalt: #0d35a8;
-  --photo-filter: sepia(0.16) contrast(1.05) brightness(0.98);
+  --photo-filter: sepia(0.14) contrast(1.06) saturate(0.88) brightness(0.99);
 }
 
 html[data-paper="white"] {
@@ -68,7 +68,10 @@ body {
     radial-gradient(ellipse at 50% 50%, transparent 58%, rgb(118 90 52 / 0.09) 100%),
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0.42  0 0 0 0 0.34  0 0 0 0 0.22  0 0 0 0.045 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23g)'/%3E%3C/svg%3E"),
     linear-gradient(rgb(236 230 216 / 0.54), rgb(236 230 216 / 0.54)),
-    url("/images/crumpled-paper-bg.jpg");
+    image-set(
+      url("/images/crumpled-paper-bg.webp") type("image/webp"),
+      url("/images/crumpled-paper-bg.jpg") type("image/jpeg")
+    );
   background-size: auto, auto, auto, 220px 220px, auto, 900px auto;
   background-repeat: no-repeat, no-repeat, no-repeat, repeat, no-repeat, repeat;
   box-shadow: inset 0 0 70px rgb(112 86 50 / 0.1);
@@ -121,8 +124,20 @@ dialog::backdrop {
   font-weight: 500;
 }
 
+.newsprint-photo-frame {
+  background-color: var(--paper);
+  border: 1px solid var(--rule);
+  padding: 4px;
+}
+
 .newsprint-photo {
   filter: var(--photo-filter);
+  mix-blend-mode: multiply;
+}
+
+html[data-paper="white"] .newsprint-photo,
+html[data-paper="evening"] .newsprint-photo {
+  mix-blend-mode: normal;
 }
 
 .sheet-rule {

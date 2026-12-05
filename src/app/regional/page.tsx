@@ -91,8 +91,7 @@ async function RegionalResults({
                       alt={item.title}
                       caption={item.imageCaption}
                       credit={item.imageCredit}
-                      width={420}
-                      height={260}
+                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, (max-width: 1280px) 33vw, 25vw"
                       aspectClass="aspect-[16/10]"
                     />
                   </Link>

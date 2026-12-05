@@ -9,7 +9,6 @@ import {
   getLatestArticles,
 } from "@/lib/articles";
 import { getCategoryBySlug } from "@/data/categories";
-import { EditorialPhoto } from "@/components/EditorialPhoto";
 import { ArticleReader } from "@/components/ArticleReader";
 
 export async function generateStaticParams() {
@@ -58,8 +57,8 @@ export default async function ArticlePage({
 
   return (
     <div className="py-6">
-      {/* Story Head Block */}
-      <article>
+      {/* Centered Broadsheet Story Container */}
+      <article className="mx-auto max-w-[1180px]">
         <div className="border-b border-[var(--rule)] pb-5">
           <div className="flex flex-wrap items-center gap-2 font-mono-meta text-[12.5px] text-[var(--ink-muted)]">
             <Link
@@ -92,22 +91,9 @@ export default async function ArticlePage({
           <p className="mt-3 max-w-3xl font-sans text-[19px] sm:text-[21px] leading-snug text-[var(--ink-muted)]">
             {article.excerpt}
           </p>
-
-          <div className="mt-5">
-            <EditorialPhoto
-              src={article.image}
-              alt={article.title}
-              caption={article.imageCaption}
-              credit={article.imageCredit}
-              width={1160}
-              height={640}
-              aspectClass="aspect-[16/9]"
-              priority
-            />
-          </div>
         </div>
 
-        {/* Story Grid: Left Particulars + Main Body */}
+        {/* Story Grid: Left Particulars + Main Body (with Framed Hero Photo) */}
         <ArticleReader
           article={article}
           pageNumber={printMeta.pageNumber}

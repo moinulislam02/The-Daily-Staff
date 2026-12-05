@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Bookmark, Check, Copy, Printer, Send } from "lucide-react";
 import { Article } from "@/data/articles";
 import { useBookmarks } from "@/components/BookmarkProvider";
+import { ZoomableArticlePhoto } from "@/components/ZoomableArticlePhoto";
 
 interface CommentEntry {
   id: string;
@@ -236,6 +237,15 @@ export function ArticleReader({
 
       {/* Main Story Body */}
       <div className="lg:col-span-9 lg:border-l lg:border-[var(--rule)] lg:pl-8">
+        <div className="mb-6 max-w-[820px]">
+          <ZoomableArticlePhoto
+            src={article.image}
+            alt={article.title}
+            caption={article.imageCaption}
+            credit={article.imageCredit}
+            sizes="(max-width: 1024px) 100vw, 820px"
+          />
+        </div>
         <div className={`max-w-[68ch] font-sans space-y-5 text-[var(--ink)] ${bodySizeClass}`}>
           {article.content.map((para, idx) => (
             <React.Fragment key={idx}>

@@ -22,8 +22,7 @@ export function BelowTheFoldGrid({ stories }: { stories: Article[] }) {
                   <EditorialPhoto
                     src={item.image}
                     alt={item.title}
-                    width={420}
-                    height={250}
+                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, (max-width: 1280px) 33vw, 25vw"
                     aspectClass="aspect-[16/10]"
                   />
                 </Link>

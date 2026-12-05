@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { Camera, ChevronLeft, ChevronRight, X, MapPin } from "lucide-react";
 import { IN_FOCUS_PHOTOS, PhotoEntry } from "@/data/photos";
 
@@ -107,15 +108,18 @@ export function InFocusGallery({
             aria-label={`Inspect photograph: ${photo.title}`}
             className="group text-left border border-[var(--rule)] bg-[var(--ink-wash)] p-1.5 hover:border-[var(--ink)] transition-colors cursor-pointer"
           >
-            <div className="overflow-hidden bg-black/10">
-              <img
-                src={photo.image}
-                alt={photo.title}
-                loading="lazy"
-                width={360}
-                height={240}
-                className="newsprint-photo aspect-[3/2] w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-              />
+            <div className="newsprint-photo-frame">
+              <div className="relative aspect-[3/2] w-full overflow-hidden border border-[var(--ink)]/25 bg-[var(--ink-wash)]">
+                <Image
+                  src={photo.image}
+                  alt={photo.title}
+                  fill
+                  loading="lazy"
+                  quality={75}
+                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, (max-width: 1280px) 33vw, 25vw"
+                  className="newsprint-photo object-cover object-[center_22%] transition-transform duration-300 group-hover:scale-[1.03]"
+                />
+              </div>
             </div>
             <div className="pt-2 px-0.5">
               <p className="font-mono-meta text-[13px] uppercase tracking-wider text-[var(--vermilion)]">
@@ -161,10 +165,14 @@ export function InFocusGallery({
               </div>
             </div>
 
-            <div className="relative flex-1 bg-[#11100d] flex items-center justify-center overflow-hidden">
-              <img
+            <div className="relative flex-1 bg-[#11100d] flex items-center justify-center overflow-hidden p-2">
+              <Image
                 src={activePhoto.image}
                 alt={activePhoto.title}
+                width={960}
+                height={640}
+                quality={85}
+                sizes="95vw"
                 className="max-h-[62dvh] w-auto object-contain"
               />
               <button

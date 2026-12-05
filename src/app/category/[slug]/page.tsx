@@ -75,9 +75,9 @@ export default async function CategoryPage({
                 alt={lead.title}
                 caption={lead.imageCaption}
                 credit={lead.imageCredit}
-                width={760}
-                height={460}
+                sizes="(max-width: 1024px) 100vw, 58vw"
                 aspectClass="aspect-[16/10]"
+                maxHeightClass="max-h-[480px]"
                 priority
               />
             </Link>
@@ -122,8 +122,7 @@ export default async function CategoryPage({
                       alt={item.title}
                       caption={item.imageCaption}
                       credit={item.imageCredit}
-                      width={420}
-                      height={260}
+                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, (max-width: 1280px) 33vw, 25vw"
                       aspectClass="aspect-[16/10]"
                     />
                   </Link>
