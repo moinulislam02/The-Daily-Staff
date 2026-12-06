@@ -116,6 +116,7 @@ export function ZoomableArticlePhoto({
             width={1200}
             height={800}
             quality={85}
+            unoptimized={src.startsWith("/api/media/")}
             sizes="95vw"
             className="max-h-[68dvh] w-auto object-contain"
           />

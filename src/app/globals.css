@@ -42,6 +42,7 @@ html[data-paper="evening"] {
   --font-editorial: var(--font-newsreader), Georgia, "Times New Roman", serif;
   --font-mono-meta: var(--font-ibm-mono), ui-monospace, SFMono-Regular, monospace;
   --font-sans: var(--font-inter), system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-bengali: var(--font-bengali), "Noto Serif Bengali", serif;
 }
 
 html {
@@ -122,6 +123,10 @@ dialog::backdrop {
 .font-mono-meta {
   font-family: var(--font-mono-meta);
   font-weight: 500;
+}
+
+.font-bengali {
+  font-family: var(--font-bengali);
 }
 
 .newsprint-photo-frame {

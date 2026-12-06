@@ -38,6 +38,7 @@ export function EditorialPhoto({
             fill
             sizes={sizes}
             quality={resolvedQuality}
+            unoptimized={src.startsWith("/api/media/")}
             loading={priority ? "eager" : "lazy"}
             fetchPriority={priority ? "high" : undefined}
             className="newsprint-photo object-cover object-[center_22%] transition-transform duration-300 group-hover:scale-[1.02]"

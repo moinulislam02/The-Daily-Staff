@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { TheWireBar } from "@/components/home/TheWireBar";
 import { LeadBand } from "@/components/home/LeadBand";
 import { BelowTheFoldGrid } from "@/components/home/BelowTheFoldGrid";
@@ -5,10 +6,11 @@ import { TodaysEditionBand } from "@/components/home/TodaysEditionBand";
 import { MoreStoriesGrid } from "@/components/home/MoreStoriesGrid";
 import { BriefsAndHistoryBand } from "@/components/home/BriefsAndHistoryBand";
 import { BackPageBand } from "@/components/home/BackPageBand";
-import { getAllArticles, getArticlesByRole } from "@/lib/articles";
+import { getArticlesByRole } from "@/lib/articles";
+import { getLiveAllArticles } from "@/lib/articles-service";
 
-export default function HomePage() {
-  const all = getAllArticles();
+async function FrontPageEdition() {
+  const all = await getLiveAllArticles();
   const lead = getArticlesByRole("hero-lead", 1)[0] ?? all[0];
   const seconds = getArticlesByRole("hero-sublead", 3);
 
@@ -43,5 +45,20 @@ export default function HomePage() {
       {/* 7. Back Page: Classifieds (4 cols) & Corrections (2 cols) */}
       <BackPageBand />
     </div>
+  );
+}
+
+export default function HomePage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="py-8 animate-pulse space-y-6">
+          <div className="h-10 w-full bg-[var(--ink-wash)]" />
+          <div className="h-96 w-full bg-[var(--ink-wash)]" />
+        </div>
+      }
+    >
+      <FrontPageEdition />
+    </Suspense>
   );
 }

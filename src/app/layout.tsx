@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Anton, Newsreader, IBM_Plex_Mono, Inter } from "next/font/google";
+import { Anton, Newsreader, IBM_Plex_Mono, Inter, Noto_Serif_Bengali } from "next/font/google";
 import "./globals.css";
 import { PaperProvider } from "@/components/PaperProvider";
 import { BookmarkProvider } from "@/components/BookmarkProvider";
@@ -35,6 +35,13 @@ const inter = Inter({
   display: "swap",
 });
 
+const notoBengali = Noto_Serif_Bengali({
+  subsets: ["bengali", "latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-bengali",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
   title: {
     default: "The Daily Staff — Dhaka's Independent Broadsheet",
@@ -59,7 +66,7 @@ export default function RootLayout({
     <html
       lang="en"
       data-paper="newsprint"
-      className={`${anton.variable} ${newsreader.variable} ${ibmMono.variable} ${inter.variable} h-full`}
+      className={`${anton.variable} ${newsreader.variable} ${ibmMono.variable} ${inter.variable} ${notoBengali.variable} h-full`}
     >
       <body className="m-0 min-h-dvh p-0 bg-[var(--desk)] text-[var(--ink)] transition-colors">
         <a

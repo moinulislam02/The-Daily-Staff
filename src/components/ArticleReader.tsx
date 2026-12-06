@@ -2,8 +2,10 @@
 
 import React, { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { Bookmark, Check, Copy, Printer, Send } from "lucide-react";
+import { Bookmark, Check, Copy, ExternalLink, Printer, Send } from "lucide-react";
 import { Article } from "@/data/articles";
+import type { BodyBlock } from "@/lib/article-body";
+import type { ArticleSourceDoc } from "@/models/Article";
 import { useBookmarks } from "@/components/BookmarkProvider";
 import { ZoomableArticlePhoto } from "@/components/ZoomableArticlePhoto";
 
@@ -21,6 +23,11 @@ interface ArticleReaderProps {
   redPencilNote: string;
   formattedDate: string;
   categoryName: string;
+  lang?: "en" | "bn";
+  keyPoints?: string[];
+  bodyBlocks?: BodyBlock[];
+  sources?: ArticleSourceDoc[];
+  coverImageAlt?: string;
 }
 
 export function ArticleReader({
@@ -30,6 +37,11 @@ export function ArticleReader({
   redPencilNote,
   formattedDate,
   categoryName,
+  lang = "en",
+  keyPoints,
+  bodyBlocks,
+  sources,
+  coverImageAlt,
 }: ArticleReaderProps) {
   const { isBookmarked, toggleBookmark, hydrated } = useBookmarks();
   const [fontSize, setFontSize] = useState<"sm" | "md" | "lg">("md");
@@ -240,32 +252,134 @@ export function ArticleReader({
         <div className="mb-6 max-w-[820px]">
           <ZoomableArticlePhoto
             src={article.image}
-            alt={article.title}
+            alt={coverImageAlt ?? article.title}
             caption={article.imageCaption}
             credit={article.imageCredit}
             sizes="(max-width: 1024px) 100vw, 820px"
           />
         </div>
-        <div className={`max-w-[68ch] font-sans space-y-5 text-[var(--ink)] ${bodySizeClass}`}>
-          {article.content.map((para, idx) => (
-            <React.Fragment key={idx}>
-              <p
-                className={
-                  idx === 0
-                    ? "first-letter:float-left first-letter:mr-3 first-letter:font-masthead first-letter:text-5xl first-letter:leading-none first-letter:text-[var(--vermilion)]"
-                    : ""
+
+        {/* Key Takeaways Callout */}
+        {keyPoints && keyPoints.length > 0 && (
+          <section
+            aria-label={lang === "bn" ? "মূল পয়েন্ট" : "Key Takeaways"}
+            className="mb-6 max-w-[68ch] border-y-2 border-[var(--ink)] bg-[var(--ink-wash)] px-5 py-4"
+          >
+            <h2 className="font-mono-meta text-[12.5px] font-semibold uppercase tracking-widest text-[var(--vermilion)]">
+              {lang === "bn" ? "এক নজরে মূল পয়েন্ট" : "Key Takeaways"}
+            </h2>
+            <ul
+              className={`mt-2.5 list-disc space-y-1.5 pl-5 text-[16px] leading-relaxed text-[var(--ink)] ${
+                lang === "bn" ? "font-bengali" : "font-sans"
+              }`}
+            >
+              {keyPoints.map((pt, i) => (
+                <li key={i}>{pt}</li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        <div
+          className={`max-w-[68ch] space-y-5 text-[var(--ink)] ${bodySizeClass} ${
+            lang === "bn" ? "font-bengali" : "font-sans"
+          }`}
+        >
+          {bodyBlocks && bodyBlocks.length > 0
+            ? bodyBlocks.map((block, idx) => {
+                if (block.type === "heading") {
+                  return (
+                    <h2
+                      key={idx}
+                      className={`pt-3 text-2xl font-bold leading-snug text-[var(--ink)] ${
+                        lang === "bn" ? "font-bengali" : "font-editorial"
+                      }`}
+                    >
+                      {block.text}
+                    </h2>
+                  );
                 }
-              >
-                {para}
-              </p>
-              {idx === 1 && article.pullQuote && (
-                <blockquote className="my-6 border-y border-[var(--ink)] bg-[var(--ink-wash)] px-5 py-4 font-editorial text-xl font-bold italic leading-snug text-[var(--ink)]">
-                  &ldquo;{article.pullQuote}&rdquo;
-                </blockquote>
-              )}
-            </React.Fragment>
-          ))}
+                if (block.type === "blockquote") {
+                  return (
+                    <blockquote
+                      key={idx}
+                      className={`my-6 border-y border-[var(--ink)] bg-[var(--ink-wash)] px-5 py-4 text-xl font-bold italic leading-snug text-[var(--ink)] ${
+                        lang === "bn" ? "font-bengali" : "font-editorial"
+                      }`}
+                    >
+                      &ldquo;{block.text}&rdquo;
+                    </blockquote>
+                  );
+                }
+                if (block.type === "list") {
+                  return (
+                    <ul key={idx} className="list-disc space-y-1.5 pl-6">
+                      {block.items.map((item, li) => (
+                        <li key={li}>{item}</li>
+                      ))}
+                    </ul>
+                  );
+                }
+                const isFirstParagraph = idx === 0 && lang === "en";
+                return (
+                  <p
+                    key={idx}
+                    className={
+                      isFirstParagraph
+                        ? "first-letter:float-left first-letter:mr-3 first-letter:font-masthead first-letter:text-5xl first-letter:leading-none first-letter:text-[var(--vermilion)]"
+                        : ""
+                    }
+                  >
+                    {block.text}
+                  </p>
+                );
+              })
+            : article.content.map((para, idx) => (
+                <React.Fragment key={idx}>
+                  <p
+                    className={
+                      idx === 0 && lang === "en"
+                        ? "first-letter:float-left first-letter:mr-3 first-letter:font-masthead first-letter:text-5xl first-letter:leading-none first-letter:text-[var(--vermilion)]"
+                        : ""
+                    }
+                  >
+                    {para}
+                  </p>
+                  {idx === 1 && article.pullQuote && (
+                    <blockquote className="my-6 border-y border-[var(--ink)] bg-[var(--ink-wash)] px-5 py-4 font-editorial text-xl font-bold italic leading-snug text-[var(--ink)]">
+                      &ldquo;{article.pullQuote}&rdquo;
+                    </blockquote>
+                  )}
+                </React.Fragment>
+              ))}
         </div>
+
+        {/* Sources & Attribution */}
+        {sources && sources.length > 0 && (
+          <section
+            aria-label={lang === "bn" ? "সূত্র ও তথ্যসূত্র" : "Sources & Attribution"}
+            className="mt-7 max-w-[68ch] border-t border-[var(--rule)] pt-4"
+          >
+            <h2 className="font-mono-meta text-[11px] uppercase tracking-widest text-[var(--ink-muted)]">
+              {lang === "bn" ? "সূত্র ও তথ্যসূত্র" : "Sources & Attribution"}
+            </h2>
+            <ul className="mt-2 space-y-1.5 font-sans text-[14.5px]">
+              {sources.map((src, i) => (
+                <li key={`${src.url}-${i}`}>
+                  <a
+                    href={src.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 text-[var(--cobalt)] hover:underline"
+                  >
+                    <span>{src.publisher}</span>
+                    <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         {/* Topic Index */}
         <div className="mt-7 flex flex-wrap items-center gap-2 border-t border-[var(--rule)] pt-4">

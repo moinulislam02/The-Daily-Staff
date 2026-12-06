@@ -1,14 +1,23 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CATEGORIES, getCategoryBySlug } from "@/data/categories";
-import { getArticlePrintMeta, getArticlesByCategory } from "@/lib/articles";
+import { getArticlePrintMeta } from "@/lib/articles";
+import { getLiveArticlesByCategory } from "@/lib/articles-service";
 import { EditorialPhoto } from "@/components/EditorialPhoto";
 import { InFocusGallery } from "@/components/home/InFocusGallery";
 import { RegionalFilterBar } from "@/components/home/RegionalFilterBar";
 
 export async function generateStaticParams() {
-  return CATEGORIES.map((c) => ({ slug: c.slug }));
+  const params: Array<{ slug: string }> = [];
+  for (const cat of CATEGORIES) {
+    params.push({ slug: cat.slug });
+    for (const alias of cat.aliases ?? []) {
+      params.push({ slug: alias });
+    }
+  }
+  return params;
 }
 
 export async function generateMetadata({
@@ -25,16 +34,28 @@ export async function generateMetadata({
   };
 }
 
-export default async function CategoryPage({
+function CategoryFallback() {
+  return (
+    <div className="py-6 animate-pulse space-y-6">
+      <div className="h-16 w-64 bg-[var(--ink-wash)]" />
+      <div className="h-72 w-full bg-[var(--ink-wash)]" />
+    </div>
+  );
+}
+
+async function CategoryPageContent({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ sub?: string }>;
 }) {
-  const { slug } = await params;
+  const [{ slug }, { sub }] = await Promise.all([params, searchParams]);
   const category = getCategoryBySlug(slug);
   if (!category) notFound();
 
-  const articles = getArticlesByCategory(slug);
+  const activeSub = sub?.trim().toLowerCase() || undefined;
+  const articles = await getLiveArticlesByCategory(category.slug, activeSub);
   const lead = articles[0];
   const rest = articles.slice(1);
 
@@ -51,18 +72,60 @@ export default async function CategoryPage({
         <p className="mt-1.5 max-w-2xl font-sans text-[16px] text-[var(--ink-muted)]">
           {category.description}
         </p>
+
+        {category.subcategories && category.subcategories.length > 0 && (
+          <div className="mt-4 flex flex-wrap items-center gap-2 font-mono-meta text-[12.5px]">
+            <Link
+              href={`/category/${category.slug}`}
+              className={`border px-2.5 py-1 uppercase tracking-wider transition-colors ${
+                !activeSub
+                  ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]"
+                  : "border-[var(--rule)] text-[var(--ink)] hover:border-[var(--ink)]"
+              }`}
+            >
+              All {category.name}
+            </Link>
+            {category.subcategories.map((sc) => (
+              <Link
+                key={sc.slug}
+                href={`/category/${category.slug}?sub=${encodeURIComponent(sc.slug)}`}
+                className={`border px-2.5 py-1 uppercase tracking-wider transition-colors ${
+                  activeSub === sc.slug
+                    ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]"
+                    : "border-[var(--rule)] text-[var(--ink)] hover:border-[var(--ink)]"
+                }`}
+              >
+                {sc.name}
+              </Link>
+            ))}
+          </div>
+        )}
       </div>
 
-      {slug === "photos" && (
+      {category.slug === "photos" && (
         <div className="mb-8 border-b border-[var(--ink)] pb-6">
           <InFocusGallery hideHeading />
         </div>
       )}
 
-      {(slug === "bangladesh" || slug === "news") && (
+      {(category.slug === "bangladesh" || category.slug === "news") && (
         <div className="mb-6">
           <RegionalFilterBar />
         </div>
+      )}
+
+      {articles.length === 0 && (
+        <p className="border border-[var(--rule)] bg-[var(--ink-wash)] p-6 font-sans text-[16px] text-[var(--ink-muted)]">
+          No published dispatches in this subsection yet.{" "}
+          {activeSub && (
+            <Link
+              href={`/category/${category.slug}`}
+              className="text-[var(--cobalt)] hover:underline"
+            >
+              View all {category.name} stories &rarr;
+            </Link>
+          )}
+        </p>
       )}
 
       {/* Section Lead */}
@@ -72,7 +135,7 @@ export default async function CategoryPage({
             <Link href={`/article/${lead.slug}`} className="block">
               <EditorialPhoto
                 src={lead.image}
-                alt={lead.title}
+                alt={lead.coverImageAlt ?? lead.title}
                 caption={lead.imageCaption}
                 credit={lead.imageCredit}
                 sizes="(max-width: 1024px) 100vw, 58vw"
@@ -119,7 +182,7 @@ export default async function CategoryPage({
                   <Link href={`/article/${item.slug}`} className="block">
                     <EditorialPhoto
                       src={item.image}
-                      alt={item.title}
+                      alt={item.coverImageAlt ?? item.title}
                       caption={item.imageCaption}
                       credit={item.imageCredit}
                       sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, (max-width: 1280px) 33vw, 25vw"
@@ -148,5 +211,19 @@ export default async function CategoryPage({
         </div>
       )}
     </div>
+  );
+}
+
+export default function CategoryPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ sub?: string }>;
+}) {
+  return (
+    <Suspense fallback={<CategoryFallback />}>
+      <CategoryPageContent params={params} searchParams={searchParams} />
+    </Suspense>
   );
 }
