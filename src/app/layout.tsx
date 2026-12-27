@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Script from "next/script";
 import { Anton, Newsreader, IBM_Plex_Mono, Inter, Noto_Serif_Bengali } from "next/font/google";
 import "./globals.css";
 import { PaperProvider } from "@/components/PaperProvider";
@@ -69,6 +70,17 @@ export default function RootLayout({
       className={`${anton.variable} ${newsreader.variable} ${ibmMono.variable} ${inter.variable} ${notoBengali.variable} h-full`}
     >
       <body className="m-0 min-h-dvh p-0 bg-[var(--desk)] text-[var(--ink)] transition-colors">
+        <Script
+          src="https://www.googletagmanager.com/gtm.js?id=GTM-5KHFRZ3G"
+          strategy="afterInteractive"
+        />
+        <Script id="google-tag" strategy="afterInteractive">
+          {`
+            window.dataLayer = window.dataLayer || [];
+            function gtag(){dataLayer.push(arguments);}
+            gtag('js', new Date());
+          `}
+        </Script>
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:bg-[var(--ink)] focus:px-4 focus:py-2 focus:font-mono-meta focus:text-xs focus:text-[var(--paper)]"
