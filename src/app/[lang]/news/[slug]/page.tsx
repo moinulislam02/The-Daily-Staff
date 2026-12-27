@@ -1,15 +1,19 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { getAllArticles, getArticlePrintMeta } from "@/lib/articles";
 import {
   getLiveAllArticles,
   getLiveArticleBySlug,
   getLiveArticlesByCategory,
+  getLiveRedirectSlug,
 } from "@/lib/articles-service";
 import { getCategoryBySlug } from "@/data/categories";
 import { ArticleReader } from "@/components/ArticleReader";
+import { Breadcrumbs } from "@/components/Breadcrumbs";
+import { JsonLd } from "@/components/JsonLd";
+import { buildArticleJsonLd, SITE_NAME } from "@/lib/seo";
 
 type SupportedLang = "en" | "bn";
 
@@ -35,32 +39,73 @@ export async function generateMetadata({
   params: Promise<{ lang: string; slug: string }>;
 }): Promise<Metadata> {
   const { lang, slug } = await params;
-  if (!isSupportedLang(lang)) return { title: "Story Not Found" };
-
-  const article = await getLiveArticleBySlug(slug, lang);
-  if (!article) return { title: "Story Not Found" };
-
-  const ogImages = [article.image];
-  if (article.socialCardImage) {
-    ogImages.push(article.socialCardImage);
+  if (!isSupportedLang(lang)) {
+    return { title: "Story Not Found", robots: { index: false, follow: true } };
   }
 
+  const article = await getLiveArticleBySlug(slug, lang);
+  if (!article) {
+    return { title: "Story Not Found", robots: { index: false, follow: true } };
+  }
+
+  const ogImages = [
+    {
+      url: article.image,
+      alt: article.coverImageAlt || article.title,
+    },
+  ];
+  if (article.socialCardImage) {
+    ogImages.push({
+      url: article.socialCardImage,
+      alt: article.coverImageAlt || article.title,
+    });
+  }
+
+  const selfPath =
+    lang === "bn" && article.hasBangla
+      ? `/bn/news/${article.slug}`
+      : `/en/news/${article.slug}`;
+  const canonical = article.canonicalUrl || selfPath;
+  const seoTitle = article.metaTitle || article.title;
+  const seoDescription = article.metaDescription || article.excerpt;
+
   return {
-    title: article.metaTitle || article.title,
-    description: article.metaDescription || article.excerpt,
+    title: seoTitle,
+    description: seoDescription,
     alternates: {
-      canonical: `/en/news/${article.slug}`,
+      canonical,
       languages: {
         en: `/en/news/${article.slug}`,
         ...(article.hasBangla ? { bn: `/bn/news/${article.slug}` } : {}),
       },
     },
+    ...(article.noindex
+      ? {
+          robots: {
+            index: false,
+            follow: true,
+          },
+        }
+      : {}),
     openGraph: {
-      title: article.metaTitle || article.title,
-      description: article.metaDescription || article.excerpt,
+      title: seoTitle,
+      description: seoDescription,
       type: "article",
+      siteName: SITE_NAME,
+      url: canonical,
+      locale: lang === "bn" ? "bn_BD" : "en_US",
       publishedTime: article.publishedAt,
+      modifiedTime: article.updatedAt || article.publishedAt,
+      authors: [article.author.name],
+      section: article.category,
+      tags: article.tags,
       images: ogImages,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: seoTitle,
+      description: seoDescription,
+      images: [article.socialCardImage || article.image],
     },
   };
 }
@@ -85,7 +130,13 @@ async function NewsArticleContent({
   if (!isSupportedLang(lang)) notFound();
 
   const article = await getLiveArticleBySlug(slug, lang);
-  if (!article) notFound();
+  if (!article) {
+    const redirectedSlug = await getLiveRedirectSlug(slug);
+    if (redirectedSlug) {
+      permanentRedirect(`/${lang}/news/${redirectedSlug}`);
+    }
+    notFound();
+  }
 
   const category = getCategoryBySlug(article.category);
   const printMeta = getArticlePrintMeta(article.slug);
@@ -102,7 +153,7 @@ async function NewsArticleContent({
     .filter((a) => a.slug !== article.slug && a.category !== article.category)
     .slice(0, 4);
 
-  const formattedDate = new Intl.DateTimeFormat(
+  const dateFormatter = new Intl.DateTimeFormat(
     lang === "bn" ? "bn-BD" : "en-US",
     {
       month: "short",
@@ -110,39 +161,79 @@ async function NewsArticleContent({
       year: "numeric",
       timeZone: "Asia/Dhaka",
     }
-  ).format(new Date(article.publishedAt));
+  );
+
+  const formattedDate = dateFormatter.format(new Date(article.publishedAt));
+  const publishedMs = new Date(article.publishedAt).getTime();
+  const updatedMs = article.updatedAt
+    ? new Date(article.updatedAt).getTime()
+    : publishedMs;
+  const hasMeaningfulUpdate =
+    !Number.isNaN(updatedMs) &&
+    !Number.isNaN(publishedMs) &&
+    updatedMs - publishedMs > 60_000;
+  const formattedUpdatedDate = hasMeaningfulUpdate
+    ? dateFormatter.format(new Date(updatedMs))
+    : undefined;
 
   const categoryLabel =
     lang === "bn" ? category?.nameBn ?? category?.name : category?.name;
 
+  const canonicalPath =
+    article.canonicalUrl ||
+    (lang === "bn" && article.hasBangla
+      ? `/bn/news/${article.slug}`
+      : `/en/news/${article.slug}`);
+
+  const schemaImages = [article.image];
+  if (article.socialCardImage) schemaImages.push(article.socialCardImage);
+
+  const breadcrumbItems = [
+    { name: lang === "bn" ? "প্রথম পাতা" : "Front Page", href: "/" },
+    {
+      name: categoryLabel ?? article.category,
+      href: `/category/${article.category}`,
+    },
+    ...(article.subcategory
+      ? [
+          {
+            name: article.subcategoryName ?? article.subcategory,
+            href: `/category/${article.category}?sub=${encodeURIComponent(article.subcategory)}`,
+          },
+        ]
+      : []),
+    { name: article.title },
+  ];
+
   return (
     <div className="py-6">
+      <JsonLd
+        data={buildArticleJsonLd({
+          headline: article.title,
+          description: article.metaDescription || article.excerpt,
+          url: canonicalPath,
+          images: schemaImages,
+          datePublished: article.publishedAt,
+          dateModified: article.updatedAt || article.publishedAt,
+          authorName: article.author.name,
+          authorRole: article.author.role,
+          section: categoryLabel ?? article.category,
+          keywords: article.tags,
+          lang,
+        })}
+      />
+
       <article className="mx-auto max-w-[1180px]">
         <div className="border-b border-[var(--rule)] pb-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2 font-mono-meta text-[12.5px] text-[var(--ink-muted)]">
-              <Link
-                href={`/category/${article.category}`}
-                className="uppercase tracking-wider text-[var(--ink)] hover:text-[var(--vermilion)]"
-              >
-                {categoryLabel ?? article.category}
-              </Link>
-              {article.subcategory && (
-                <>
-                  <span aria-hidden="true">/</span>
-                  <Link
-                    href={`/category/${article.category}?sub=${encodeURIComponent(article.subcategory)}`}
-                    className="uppercase tracking-wider text-[var(--cobalt)] hover:underline"
-                  >
-                    {article.subcategoryName ?? article.subcategory}
-                  </Link>
-                </>
-              )}
-              <span aria-hidden="true">·</span>
-              <span>p. {printMeta.pageNumber}</span>
+            <div className="flex flex-wrap items-center gap-2">
+              <Breadcrumbs items={breadcrumbItems} />
+              <span className="font-mono-meta text-[12px] text-[var(--ink-muted)]">
+                · p. {printMeta.pageNumber}
+              </span>
               {article.division && (
-                <>
-                  <span aria-hidden="true">·</span>
+                <span className="font-mono-meta text-[12px] text-[var(--ink-muted)]">
+                  ·{" "}
                   <Link
                     href={`/regional?division=${encodeURIComponent(article.division)}`}
                     className="text-[var(--cobalt)] hover:underline"
@@ -151,7 +242,7 @@ async function NewsArticleContent({
                       ? `${article.district}, ${article.division}`
                       : article.division}
                   </Link>
-                </>
+                </span>
               )}
             </div>
 
@@ -163,6 +254,7 @@ async function NewsArticleContent({
             >
               <Link
                 href={`/en/news/${article.slug}`}
+                hrefLang="en"
                 className={`px-2.5 py-1 transition-colors ${
                   lang === "en"
                     ? "bg-[var(--ink)] text-[var(--paper)] font-semibold"
@@ -173,6 +265,7 @@ async function NewsArticleContent({
               </Link>
               <Link
                 href={`/bn/news/${article.slug}`}
+                hrefLang="bn"
                 title={
                   article.hasBangla
                     ? "Read in Bangla"
@@ -223,12 +316,16 @@ async function NewsArticleContent({
           columnInches={printMeta.columnInches}
           redPencilNote={printMeta.redPencilNote}
           formattedDate={formattedDate}
+          formattedUpdatedDate={formattedUpdatedDate}
+          updatedAtIso={hasMeaningfulUpdate ? article.updatedAt : undefined}
           categoryName={categoryLabel ?? article.category}
           lang={lang}
           keyPoints={article.keyPoints}
+          faqs={article.faqs}
           bodyBlocks={article.bodyBlocks}
           sources={article.sources}
           coverImageAlt={article.coverImageAlt}
+          authorBio={article.authorBio}
         />
       </article>
 

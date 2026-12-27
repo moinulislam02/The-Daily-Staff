@@ -35,7 +35,7 @@ export function BriefsAndHistoryBand({ briefs }: { briefs: Article[] }) {
                   className="group flex items-start gap-3.5 border-b border-[var(--rule)] pb-3.5"
                 >
                   <Link
-                    href={`/article/${item.slug}`}
+                    href={`/en/news/${item.slug}`}
                     className="newsprint-photo-frame shrink-0 overflow-hidden"
                   >
                     <Image
@@ -54,10 +54,10 @@ export function BriefsAndHistoryBand({ briefs }: { briefs: Article[] }) {
                       {item.kicker || item.category}
                     </p>
                     <h3 className="mt-0.5 font-editorial text-[19.5px] font-bold leading-snug text-[var(--ink)] group-hover:text-[var(--cobalt)] line-clamp-2">
-                      <Link href={`/article/${item.slug}`}>{item.title}</Link>
+                      <Link href={`/en/news/${item.slug}`}>{item.title}</Link>
                     </h3>
                     <Link
-                      href={`/article/${item.slug}`}
+                      href={`/en/news/${item.slug}`}
                       className="mt-1 inline-block font-mono-meta text-[13.5px] text-[var(--cobalt)] hover:underline"
                     >
                       p. {meta.pageNumber} &rarr;

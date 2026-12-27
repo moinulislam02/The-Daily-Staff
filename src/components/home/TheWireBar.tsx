@@ -12,7 +12,7 @@ export function TheWireBar() {
 
   const handleTearAndShare = async () => {
     try {
-      const shareUrl = `${window.location.origin}/article/${current.slug}`;
+      const shareUrl = `${window.location.origin}/en/news/${current.slug}`;
       await navigator.clipboard.writeText(`${current.time} — ${current.text} (${shareUrl})`);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2200);
@@ -35,7 +35,7 @@ export function TheWireBar() {
             {current.time}
           </span>
           <Link
-            href={`/article/${current.slug}`}
+            href={`/en/news/${current.slug}`}
             className="truncate font-sans text-[16.5px] font-medium text-[var(--ink)] hover:text-[var(--cobalt)] hover:underline"
           >
             {current.text}

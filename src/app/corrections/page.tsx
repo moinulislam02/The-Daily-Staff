@@ -1,15 +1,36 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CORRECTIONS } from "@/data/broadsheet";
+import { CORRECTIONS, EDITION_INFO } from "@/data/broadsheet";
+import { Breadcrumbs } from "@/components/Breadcrumbs";
+import { TrackedEmailLink } from "@/components/TrackedEmailLink";
+import { SITE_NAME } from "@/lib/seo";
 
 export const metadata: Metadata = {
   title: "Corrections & Clarifications",
-  description: "Published corrections and editorial clarifications for The Daily Staff.",
+  description:
+    "Published corrections and editorial clarifications for The Daily Staff.",
+  alternates: {
+    canonical: "/corrections",
+  },
+  openGraph: {
+    title: `Corrections & Clarifications | ${SITE_NAME}`,
+    description:
+      "Published corrections and editorial clarifications for The Daily Staff.",
+    url: "/corrections",
+    type: "website",
+  },
 };
 
 export default function CorrectionsPage() {
   return (
     <div className="py-6 max-w-3xl">
+      <Breadcrumbs
+        className="mb-4"
+        items={[
+          { name: "Front Page", href: "/" },
+          { name: "Corrections" },
+        ]}
+      />
       <div className="border-b-2 border-[var(--ink)] pb-4">
         <p className="font-mono-meta text-[11px] uppercase tracking-widest text-[var(--vermilion)]">
           Editorial Record
@@ -44,7 +65,12 @@ export default function CorrectionsPage() {
 
       <div className="mt-6 border border-[var(--ink)] bg-[var(--ink-wash)] p-4 font-sans text-[15px] text-[var(--ink)]">
         Spot an error in print or online? Write to{" "}
-        <span className="font-mono-meta text-xs">letters@dailystaff.local</span> or visit{" "}
+        <TrackedEmailLink
+          email={EDITION_INFO.email}
+          location="corrections_page"
+          className="font-mono-meta text-xs text-[var(--cobalt)] hover:underline"
+        />{" "}
+        or visit{" "}
         <Link href="/about" className="text-[var(--cobalt)] hover:underline">
           Staff &amp; standards
         </Link>

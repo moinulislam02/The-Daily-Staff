@@ -4,10 +4,13 @@ import React, { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { Bookmark, Check, Copy, ExternalLink, Printer, Send } from "lucide-react";
 import { Article } from "@/data/articles";
-import type { BodyBlock } from "@/lib/article-body";
-import type { ArticleSourceDoc } from "@/models/Article";
+import type { BodyBlock, InlineSegment } from "@/lib/article-body";
+import type { ArticleFaqDoc, ArticleSourceDoc } from "@/models/Article";
 import { useBookmarks } from "@/components/BookmarkProvider";
 import { ZoomableArticlePhoto } from "@/components/ZoomableArticlePhoto";
+import { FaqSection } from "@/components/FaqSection";
+import { TrackedCtaLink } from "@/components/TrackedCtaLink";
+import { slugifyAuthor } from "@/lib/seo";
 
 interface CommentEntry {
   id: string;
@@ -22,12 +25,48 @@ interface ArticleReaderProps {
   columnInches: number;
   redPencilNote: string;
   formattedDate: string;
+  formattedUpdatedDate?: string;
+  updatedAtIso?: string;
   categoryName: string;
   lang?: "en" | "bn";
   keyPoints?: string[];
+  faqs?: ArticleFaqDoc[];
   bodyBlocks?: BodyBlock[];
   sources?: ArticleSourceDoc[];
   coverImageAlt?: string;
+  authorBio?: string;
+}
+
+function renderInlineSegments(segments: InlineSegment[] | undefined, fallback: string) {
+  if (!segments || segments.length === 0) return fallback;
+  return segments.map((seg, i) => {
+    if (seg.type === "text") {
+      return <React.Fragment key={i}>{seg.text}</React.Fragment>;
+    }
+    const isExternal = /^https?:\/\//i.test(seg.href);
+    if (isExternal) {
+      return (
+        <a
+          key={i}
+          href={seg.href}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-[var(--cobalt)] underline decoration-[var(--rule)] underline-offset-2 hover:decoration-[var(--cobalt)]"
+        >
+          {seg.text}
+        </a>
+      );
+    }
+    return (
+      <Link
+        key={i}
+        href={seg.href}
+        className="text-[var(--cobalt)] underline decoration-[var(--rule)] underline-offset-2 hover:decoration-[var(--cobalt)]"
+      >
+        {seg.text}
+      </Link>
+    );
+  });
 }
 
 export function ArticleReader({
@@ -36,13 +75,21 @@ export function ArticleReader({
   columnInches,
   redPencilNote,
   formattedDate,
+  formattedUpdatedDate,
+  updatedAtIso,
   categoryName,
   lang = "en",
   keyPoints,
+  faqs,
   bodyBlocks,
   sources,
   coverImageAlt,
+  authorBio,
 }: ArticleReaderProps) {
+  const authorSlug = slugifyAuthor(article.author.name);
+  const tocHeadings = (bodyBlocks ?? []).filter(
+    (b): b is Extract<BodyBlock, { type: "heading" }> => b.type === "heading"
+  );
   const { isBookmarked, toggleBookmark, hydrated } = useBookmarks();
   const [fontSize, setFontSize] = useState<"sm" | "md" | "lg">("md");
   const [copied, setCopied] = useState(false);
@@ -136,18 +183,38 @@ export function ArticleReader({
               By
             </p>
             <p className="mt-0.5 font-editorial text-xl font-bold text-[var(--ink)]">
-              {article.author.name}
+              <Link
+                href={`/author/${authorSlug}`}
+                className="hover:text-[var(--cobalt)] hover:underline"
+              >
+                {article.author.name}
+              </Link>
             </p>
             <p className="font-sans text-[14.5px] text-[var(--ink-muted)]">
               {article.author.role}
             </p>
+            {authorBio && (
+              <p className="mt-1.5 font-sans text-[13.5px] leading-snug text-[var(--ink-muted)]">
+                {authorBio}
+              </p>
+            )}
           </div>
 
           <dl className="divide-y divide-[var(--rule)] border-t border-[var(--rule)] font-mono-meta text-[14px]">
             <div className="py-2 flex justify-between gap-2">
               <dt className="text-[var(--ink-muted)] uppercase">Published</dt>
-              <dd className="text-right text-[var(--ink)]">{formattedDate}</dd>
+              <dd className="text-right text-[var(--ink)]">
+                <time dateTime={article.publishedAt}>{formattedDate}</time>
+              </dd>
             </div>
+            {formattedUpdatedDate && updatedAtIso && (
+              <div className="py-2 flex justify-between gap-2">
+                <dt className="text-[var(--ink-muted)] uppercase">Updated</dt>
+                <dd className="text-right text-[var(--ink)]">
+                  <time dateTime={updatedAtIso}>{formattedUpdatedDate}</time>
+                </dd>
+              </div>
+            )}
             <div className="py-2 flex justify-between gap-2">
               <dt className="text-[var(--ink-muted)] uppercase">Section</dt>
               <dd className="text-right">
@@ -280,6 +347,35 @@ export function ArticleReader({
           </section>
         )}
 
+        {/* Table of Contents (shown when story has 2+ subheadings) */}
+        {tocHeadings.length >= 2 && (
+          <nav
+            aria-label={lang === "bn" ? "সূচিপত্র" : "Table of contents"}
+            className="mb-6 max-w-[68ch] border border-[var(--rule)] bg-[var(--ink-wash)] px-5 py-3.5"
+          >
+            <p className="font-mono-meta text-[11px] font-semibold uppercase tracking-widest text-[var(--ink-muted)]">
+              {lang === "bn" ? "এই প্রতিবেদনে" : "In This Report"}
+            </p>
+            <ol className="mt-2 space-y-1 text-[15px]">
+              {tocHeadings.map((h) => (
+                <li
+                  key={h.id}
+                  className={h.level === 3 ? "pl-4" : ""}
+                >
+                  <a
+                    href={`#${h.id}`}
+                    className={`text-[var(--cobalt)] hover:underline ${
+                      lang === "bn" ? "font-bengali" : "font-sans"
+                    }`}
+                  >
+                    {h.text}
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </nav>
+        )}
+
         <div
           className={`max-w-[68ch] space-y-5 text-[var(--ink)] ${bodySizeClass} ${
             lang === "bn" ? "font-bengali" : "font-sans"
@@ -288,10 +384,24 @@ export function ArticleReader({
           {bodyBlocks && bodyBlocks.length > 0
             ? bodyBlocks.map((block, idx) => {
                 if (block.type === "heading") {
+                  if (block.level === 3) {
+                    return (
+                      <h3
+                        key={idx}
+                        id={block.id}
+                        className={`scroll-mt-6 pt-2 text-xl font-bold leading-snug text-[var(--ink)] ${
+                          lang === "bn" ? "font-bengali" : "font-editorial"
+                        }`}
+                      >
+                        {block.text}
+                      </h3>
+                    );
+                  }
                   return (
                     <h2
                       key={idx}
-                      className={`pt-3 text-2xl font-bold leading-snug text-[var(--ink)] ${
+                      id={block.id}
+                      className={`scroll-mt-6 pt-3 text-2xl font-bold leading-snug text-[var(--ink)] ${
                         lang === "bn" ? "font-bengali" : "font-editorial"
                       }`}
                     >
@@ -315,7 +425,9 @@ export function ArticleReader({
                   return (
                     <ul key={idx} className="list-disc space-y-1.5 pl-6">
                       {block.items.map((item, li) => (
-                        <li key={li}>{item}</li>
+                        <li key={li}>
+                          {renderInlineSegments(block.itemSegments?.[li], item)}
+                        </li>
                       ))}
                     </ul>
                   );
@@ -330,7 +442,7 @@ export function ArticleReader({
                         : ""
                     }
                   >
-                    {block.text}
+                    {renderInlineSegments(block.segments, block.text)}
                   </p>
                 );
               })
@@ -353,6 +465,38 @@ export function ArticleReader({
                 </React.Fragment>
               ))}
         </div>
+
+        {/* Optional Per-Article FAQ Section (Checklist G1, B14) */}
+        {faqs && faqs.length > 0 && (
+          <div className="max-w-[68ch]">
+            <FaqSection
+              items={faqs}
+              heading={lang === "bn" ? "প্রশ্নোত্তর" : "Frequently Asked Questions"}
+              eyebrow={lang === "bn" ? "পাঠক জিজ্ঞাসা" : "Explainer"}
+              lang={lang}
+            />
+          </div>
+        )}
+
+        {/* Editorial Subscription CTA (Checklist B17, C4) */}
+        <aside className="no-print mt-8 max-w-[68ch] border border-[var(--ink)] bg-[var(--ink-wash)] p-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="font-mono-meta text-[11px] uppercase tracking-widest text-[var(--vermilion)] font-semibold">
+              Support Independent Reporting
+            </p>
+            <p className="mt-1 font-editorial text-lg font-bold text-[var(--ink)]">
+              Get the Morning Wire &amp; full broadsheet edition delivered daily.
+            </p>
+          </div>
+          <TrackedCtaLink
+            href="/subscribe"
+            label="article_subscribe_cta"
+            location="article_footer"
+            className="shrink-0 bg-[var(--ink)] px-4 py-2 text-center font-mono-meta text-xs uppercase tracking-wider text-[var(--paper)] hover:opacity-90"
+          >
+            Subscribe &rarr;
+          </TrackedCtaLink>
+        </aside>
 
         {/* Sources & Attribution */}
         {sources && sources.length > 0 && (

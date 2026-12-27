@@ -53,6 +53,28 @@ const externalHttpUrlSchema = z
     { message: "Source URL must start with http:// or https://." }
   );
 
+const canonicalUrlSchema = z
+  .string()
+  .trim()
+  .max(500)
+  .refine(
+    (val) => {
+      if (val.startsWith("/")) return true;
+      try {
+        const parsed = new URL(val);
+        return parsed.protocol === "https:" || parsed.protocol === "http:";
+      } catch {
+        return false;
+      }
+    },
+    { message: "canonical_url must be a root-relative path or http(s) URL." }
+  );
+
+export const faqItemSchema = z.object({
+  question: z.string().trim().min(1).max(240),
+  answer: z.string().trim().min(1).max(1200),
+});
+
 export const sourceSchema = z.object({
   publisher: z.string().trim().min(1).max(120),
   url: externalHttpUrlSchema,
@@ -64,6 +86,7 @@ export const translationSchema = z
     subtitle: z.string().trim().max(240).optional(),
     summary: z.string().trim().min(1).max(400),
     key_points: z.array(z.string().trim().min(1).max(200)).max(6).optional(),
+    faqs: z.array(faqItemSchema).max(12).optional(),
     body_blocks: z.array(z.string().trim().min(1).max(4000)).min(1).optional(),
     body_markdown: z.string().trim().min(1).max(100000).optional(),
     body_html: z.string().trim().min(1).max(120000).optional(),
@@ -87,6 +110,7 @@ export const partialTranslationSchema = z.object({
   subtitle: z.string().trim().max(240).optional(),
   summary: z.string().trim().min(1).max(400).optional(),
   key_points: z.array(z.string().trim().min(1).max(200)).max(6).optional(),
+  faqs: z.array(faqItemSchema).max(12).optional(),
   body_blocks: z.array(z.string().trim().min(1).max(4000)).min(1).optional(),
   body_markdown: z.string().trim().min(1).max(100000).optional(),
   body_html: z.string().trim().min(1).max(120000).optional(),
@@ -152,6 +176,7 @@ const baseArticleObject = z.object({
   tags: z.array(z.string().trim().min(1).max(40)).max(12).default([]),
   author_name: z.string().trim().min(1).max(80).default("Staff Reporter"),
   author_role: z.string().trim().min(1).max(80).default("Staff Correspondent"),
+  author_bio: z.string().trim().max(400).optional(),
   reading_time_minutes: z.number().int().min(1).max(60).optional(),
   published_at: z
     .string()
@@ -162,6 +187,8 @@ const baseArticleObject = z.object({
   cover_image_caption: z.string().trim().max(260).optional(),
   cover_image_credit: z.string().trim().max(100).default("The Daily Staff"),
   social_card_image: imageUrlSchema.optional(),
+  canonical_url: canonicalUrlSchema.optional(),
+  noindex: z.boolean().default(false),
   sources: z.array(sourceSchema).max(20).default([]),
   division: z.string().trim().max(60).optional(),
   district: z.string().trim().max(60).optional(),
@@ -198,6 +225,7 @@ export const patchArticleSchema = z
     tags: z.array(z.string().trim().min(1).max(40)).max(12).optional(),
     author_name: z.string().trim().min(1).max(80).optional(),
     author_role: z.string().trim().min(1).max(80).optional(),
+    author_bio: z.string().trim().max(400).nullable().optional(),
     reading_time_minutes: z.number().int().min(1).max(60).optional(),
     published_at: z
       .string()
@@ -208,6 +236,8 @@ export const patchArticleSchema = z
     cover_image_caption: z.string().trim().max(260).optional(),
     cover_image_credit: z.string().trim().max(100).optional(),
     social_card_image: imageUrlSchema.nullable().optional(),
+    canonical_url: canonicalUrlSchema.nullable().optional(),
+    noindex: z.boolean().optional(),
     sources: z.array(sourceSchema).max(20).optional(),
     division: z.string().trim().max(60).nullable().optional(),
     district: z.string().trim().max(60).nullable().optional(),

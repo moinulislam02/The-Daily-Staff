@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { ArrowUp } from "lucide-react";
 import { EDITION_INFO } from "@/data/broadsheet";
+import { TrackedEmailLink } from "@/components/TrackedEmailLink";
 
 const PAPER_LINKS = [
   { href: "/about", label: "Staff & standards" },
@@ -41,7 +42,11 @@ export function SiteFooter() {
           </Link>
           <p className="font-sans text-[15.5px] text-[var(--ink-muted)]">{EDITION_INFO.motto}</p>
           <p className="font-mono-meta text-[13.5px] text-[var(--ink-muted)] pt-1">
-            {EDITION_INFO.address}
+            <TrackedEmailLink
+              email={EDITION_INFO.email}
+              location="site_footer"
+              className="hover:text-[var(--cobalt)] hover:underline"
+            />
           </p>
         </div>
 
@@ -69,7 +74,7 @@ export function SiteFooter() {
               About This Edition
             </h2>
             <p className="text-[15.5px] leading-relaxed text-[var(--ink-muted)]">
-              Published daily from Karwan Bazar, Dhaka. News reporting is separated strictly from commentary and letters. Photographed dispatches are sourced from archival and public-domain news collections; reader clippings and letters are stored locally in your browser.
+              Published daily. News reporting is separated strictly from commentary and letters. Photographed dispatches are sourced from archival and public-domain news collections; reader clippings and letters are stored locally in your browser.
             </p>
           </div>
 

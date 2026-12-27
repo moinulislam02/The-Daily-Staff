@@ -40,6 +40,7 @@ function invalidateBoth(
   revalidateTag("articles", { expire: 0 });
   revalidateTag(`article:${prevSlug}`, { expire: 0 });
   revalidatePath("/");
+  revalidatePath("/sitemap.xml");
   revalidatePath(`/category/${prevCategory}`);
   revalidatePath(`/article/${prevSlug}`);
   revalidatePath(`/en/news/${prevSlug}`);
@@ -160,12 +161,23 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
       ? new Date(input.published_at)
       : existing.published_at ?? (input.status === "published" ? new Date() : undefined);
 
+    const nextPreviousSlugs =
+      nextSlug !== existing.slug
+        ? Array.from(
+            new Set([
+              ...(existing.previous_slugs ?? []),
+              existing.slug,
+            ].filter((s) => s !== nextSlug))
+          )
+        : existing.previous_slugs ?? [];
+
     const updated = await ArticleModel.findByIdAndUpdate(
       existing._id,
       {
         $set: {
           external_id: nextExternalId,
           slug: nextSlug,
+          previous_slugs: nextPreviousSlugs,
           category: normalizedCategory,
           subcategory: input.subcategory?.toLowerCase(),
           status: input.status,
@@ -176,6 +188,7 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
           tags: input.tags,
           author_name: input.author_name,
           author_role: input.author_role,
+          author_bio: input.author_bio,
           reading_time_minutes: readingTime,
           published_at: publishedAt,
           cover_image: input.cover_image,
@@ -183,6 +196,8 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
           cover_image_caption: input.cover_image_caption,
           cover_image_credit: input.cover_image_credit,
           social_card_image: input.social_card_image,
+          canonical_url: input.canonical_url,
+          noindex: input.noindex,
           sources: input.sources,
           division: input.division,
           district: input.district,
@@ -269,7 +284,18 @@ export async function PATCH(req: NextRequest, { params }: RouteParams) {
     const setFields: Record<string, unknown> = {};
     const unsetFields: Record<string, string> = {};
 
-    if (input.slug !== undefined) setFields.slug = nextSlug;
+    if (input.slug !== undefined) {
+      setFields.slug = nextSlug;
+      if (nextSlug !== existing.slug) {
+        setFields.previous_slugs = Array.from(
+          new Set(
+            [...(existing.previous_slugs ?? []), existing.slug].filter(
+              (s) => s !== nextSlug
+            )
+          )
+        );
+      }
+    }
     if (input.category !== undefined) {
       setFields.category = normalizeCategorySlug(input.category);
     }
@@ -294,6 +320,11 @@ export async function PATCH(req: NextRequest, { params }: RouteParams) {
     if (input.tags !== undefined) setFields.tags = input.tags;
     if (input.author_name !== undefined) setFields.author_name = input.author_name;
     if (input.author_role !== undefined) setFields.author_role = input.author_role;
+    if (input.author_bio === null) {
+      unsetFields.author_bio = "";
+    } else if (input.author_bio !== undefined) {
+      setFields.author_bio = input.author_bio;
+    }
     if (input.reading_time_minutes !== undefined) {
       setFields.reading_time_minutes = input.reading_time_minutes;
     }
@@ -312,6 +343,12 @@ export async function PATCH(req: NextRequest, { params }: RouteParams) {
     } else if (input.social_card_image !== undefined) {
       setFields.social_card_image = input.social_card_image;
     }
+    if (input.canonical_url === null) {
+      unsetFields.canonical_url = "";
+    } else if (input.canonical_url !== undefined) {
+      setFields.canonical_url = input.canonical_url;
+    }
+    if (input.noindex !== undefined) setFields.noindex = input.noindex;
     if (input.sources !== undefined) setFields.sources = input.sources;
     if (input.division === null) {
       unsetFields.division = "";

@@ -18,6 +18,7 @@ function invalidateArticleCaches(slug: string, category: string) {
   revalidateTag("articles", { expire: 0 });
   revalidateTag(`article:${slug}`, { expire: 0 });
   revalidatePath("/");
+  revalidatePath("/sitemap.xml");
   revalidatePath(`/category/${category}`);
   revalidatePath(`/article/${slug}`);
   revalidatePath(`/en/news/${slug}`);
@@ -210,6 +211,7 @@ export async function POST(req: NextRequest) {
       tags: input.tags,
       author_name: input.author_name,
       author_role: input.author_role,
+      author_bio: input.author_bio,
       reading_time_minutes: readingTime,
       published_at: publishedAt,
       cover_image: input.cover_image,
@@ -217,6 +219,8 @@ export async function POST(req: NextRequest) {
       cover_image_caption: input.cover_image_caption,
       cover_image_credit: input.cover_image_credit,
       social_card_image: input.social_card_image,
+      canonical_url: input.canonical_url,
+      noindex: input.noindex,
       sources: input.sources,
       division: input.division,
       district: input.district,

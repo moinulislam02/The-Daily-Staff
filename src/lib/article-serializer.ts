@@ -27,6 +27,7 @@ export interface SerializedArticle {
   tags: string[];
   author_name: string;
   author_role: string;
+  author_bio: string | null;
   reading_time_minutes: number;
   published_at: string | null;
   cover_image: string;
@@ -34,6 +35,9 @@ export interface SerializedArticle {
   cover_image_caption: string | null;
   cover_image_credit: string;
   social_card_image: string | null;
+  canonical_url: string | null;
+  noindex: boolean;
+  previous_slugs: string[];
   sources: ArticleDoc["sources"];
   division: string | null;
   district: string | null;
@@ -54,6 +58,11 @@ export function serializeArticle(
   const cleanBase = baseUrl.replace(/\/+$/, "");
   const enUrl = `${cleanBase}/en/news/${doc.slug}`;
   const bnUrl = `${cleanBase}/bn/news/${doc.slug}`;
+  const resolvedCanonical = doc.canonical_url
+    ? /^https?:\/\//i.test(doc.canonical_url)
+      ? doc.canonical_url
+      : `${cleanBase}${doc.canonical_url.startsWith("/") ? doc.canonical_url : `/${doc.canonical_url}`}`
+    : enUrl;
 
   return {
     id: String(doc._id),
@@ -69,6 +78,7 @@ export function serializeArticle(
     tags: doc.tags ?? [],
     author_name: doc.author_name,
     author_role: doc.author_role,
+    author_bio: doc.author_bio ?? null,
     reading_time_minutes: doc.reading_time_minutes,
     published_at: doc.published_at
       ? new Date(doc.published_at).toISOString()
@@ -78,6 +88,9 @@ export function serializeArticle(
     cover_image_caption: doc.cover_image_caption ?? null,
     cover_image_credit: doc.cover_image_credit,
     social_card_image: doc.social_card_image ?? null,
+    canonical_url: doc.canonical_url ?? null,
+    noindex: Boolean(doc.noindex),
+    previous_slugs: doc.previous_slugs ?? [],
     sources: (doc.sources ?? []).map((s) => ({
       publisher: s.publisher,
       url: s.url,
@@ -88,7 +101,7 @@ export function serializeArticle(
     urls: {
       en: enUrl,
       bn: bnUrl,
-      canonical: enUrl,
+      canonical: resolvedCanonical,
     },
     created_at: new Date(doc.createdAt).toISOString(),
     updated_at: new Date(doc.updatedAt).toISOString(),

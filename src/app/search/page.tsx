@@ -5,10 +5,15 @@ import { Suspense } from "react";
 import { Search } from "lucide-react";
 import { CATEGORIES } from "@/data/categories";
 import { getArticlePrintMeta, searchArticles } from "@/lib/articles";
+import { Breadcrumbs } from "@/components/Breadcrumbs";
 
 export const metadata: Metadata = {
   title: "The Morgue — Search Archive",
   description: "Search The Daily Staff editions, articles, and dispatches.",
+  robots: {
+    index: false,
+    follow: true,
+  },
 };
 
 async function SearchResultsView({
@@ -80,7 +85,7 @@ async function SearchResultsView({
             return (
               <li key={item.slug} className="py-5">
                 <article className="group flex flex-col gap-4 sm:flex-row sm:items-start">
-                  <Link href={`/article/${item.slug}`} className="newsprint-photo-frame shrink-0 sm:w-48">
+                  <Link href={`/en/news/${item.slug}`} className="newsprint-photo-frame shrink-0 sm:w-48">
                     <Image
                       src={item.image}
                       alt={item.title}
@@ -97,7 +102,7 @@ async function SearchResultsView({
                       {item.kicker || item.category} · p. {meta.pageNumber}
                     </p>
                     <h2 className="mt-1 font-editorial text-[22px] font-bold leading-snug text-[var(--ink)] group-hover:text-[var(--cobalt)]">
-                      <Link href={`/article/${item.slug}`}>{item.title}</Link>
+                      <Link href={`/en/news/${item.slug}`}>{item.title}</Link>
                     </h2>
                     <p className="mt-1.5 font-sans text-[15.5px] leading-relaxed text-[var(--ink-muted)] line-clamp-2">
                       {item.excerpt}
@@ -123,6 +128,13 @@ export default function SearchPage({
 }) {
   return (
     <div className="py-6 max-w-4xl">
+      <Breadcrumbs
+        className="mb-4"
+        items={[
+          { name: "Front Page", href: "/" },
+          { name: "The Morgue — Search" },
+        ]}
+      />
       <div className="mb-6 border-b-2 border-[var(--ink)] pb-4">
         <p className="font-mono-meta text-[11px] uppercase tracking-widest text-[var(--vermilion)]">
           Editorial Archive

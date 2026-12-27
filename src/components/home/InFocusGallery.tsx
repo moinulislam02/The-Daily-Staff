@@ -147,9 +147,9 @@ export function InFocusGallery({
         {activePhoto && (
           <>
             <div className="flex items-center justify-between border-b border-[var(--ink)] bg-[var(--ink-wash)] px-5 py-3">
-              <h1 id="lightbox-photo-title" className="font-editorial text-lg font-bold text-[var(--ink)] truncate">
+              <h2 id="lightbox-photo-title" className="font-editorial text-lg font-bold text-[var(--ink)] truncate">
                 {activePhoto.title}
-              </h1>
+              </h2>
               <div className="flex items-center gap-3 shrink-0">
                 <span className="font-mono-meta text-xs text-[var(--ink-muted)]">
                   Plate {(activeIndex ?? 0) + 1} of {visiblePhotos.length}

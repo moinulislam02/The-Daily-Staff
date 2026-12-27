@@ -1,8 +1,12 @@
+export type InlineSegment =
+  | { type: "text"; text: string }
+  | { type: "link"; text: string; href: string };
+
 export type BodyBlock =
-  | { type: "paragraph"; text: string }
-  | { type: "heading"; text: string }
+  | { type: "paragraph"; text: string; segments?: InlineSegment[] }
+  | { type: "heading"; text: string; level: 2 | 3; id: string }
   | { type: "blockquote"; text: string }
-  | { type: "list"; items: string[] };
+  | { type: "list"; items: string[]; itemSegments?: InlineSegment[][] };
 
 export interface BodyInput {
   body_blocks?: string[];
@@ -31,14 +35,143 @@ function stripTagsAndNormalize(htmlFragment: string): string {
   return decodeHtmlEntities(withoutTags).replace(/\s+/g, " ").trim();
 }
 
-function stripInlineMarkdown(line: string): string {
-  return line
+function isSafeHref(href: string): boolean {
+  const trimmed = href.trim();
+  if (!trimmed) return false;
+  if (trimmed.startsWith("/") && !trimmed.startsWith("//")) return true;
+  if (trimmed.startsWith("#")) return true;
+  try {
+    const parsed = new URL(trimmed);
+    return (
+      parsed.protocol === "https:" ||
+      parsed.protocol === "http:" ||
+      parsed.protocol === "mailto:"
+    );
+  } catch {
+    return false;
+  }
+}
+
+function stripInlineFormattingOnly(text: string): string {
+  return text
     .replace(/!\[([^\]]*)\]\([^)]+\)/g, "$1")
-    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
     .replace(/(\*\*|__)(.*?)\1/g, "$2")
     .replace(/(\*|_)(.*?)\1/g, "$2")
-    .replace(/`([^`]+)`/g, "$1")
+    .replace(/`([^`]+)`/g, "$1");
+}
+
+function stripInlineMarkdown(line: string): string {
+  return stripInlineFormattingOnly(line)
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
     .trim();
+}
+
+function parseInlineMarkdownSegments(line: string): InlineSegment[] {
+  const cleaned = stripInlineFormattingOnly(line).trim();
+  if (!cleaned) return [];
+
+  const segments: InlineSegment[] = [];
+  const linkRegex = /\[([^\]]+)\]\(([^)\s]+)\)/g;
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+
+  while ((match = linkRegex.exec(cleaned)) !== null) {
+    if (match.index > lastIndex) {
+      segments.push({
+        type: "text",
+        text: cleaned.slice(lastIndex, match.index),
+      });
+    }
+    const label = match[1].trim();
+    const href = match[2].trim();
+    if (label && isSafeHref(href)) {
+      segments.push({ type: "link", text: label, href });
+    } else if (label) {
+      segments.push({ type: "text", text: label });
+    }
+    lastIndex = match.index + match[0].length;
+  }
+
+  if (lastIndex < cleaned.length) {
+    segments.push({ type: "text", text: cleaned.slice(lastIndex) });
+  }
+
+  return segments.length > 0 ? segments : [{ type: "text", text: cleaned }];
+}
+
+function parseInlineHtmlSegments(htmlFragment: string): InlineSegment[] {
+  const segments: InlineSegment[] = [];
+  const anchorRegex =
+    /<a\s+[^>]*href=(["'])([^"']+)\1[^>]*>([\s\S]*?)<\/a>/gi;
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+
+  while ((match = anchorRegex.exec(htmlFragment)) !== null) {
+    if (match.index > lastIndex) {
+      const before = decodeHtmlEntities(
+        htmlFragment.slice(lastIndex, match.index).replace(/<[^>]*>/g, " ")
+      ).replace(/\s+/g, " ");
+      if (before) {
+        segments.push({ type: "text", text: before });
+      }
+    }
+    const href = decodeHtmlEntities(match[2]).trim();
+    const label = stripTagsAndNormalize(match[3]);
+    if (label && isSafeHref(href)) {
+      segments.push({ type: "link", text: label, href });
+    } else if (label) {
+      segments.push({ type: "text", text: label });
+    }
+    lastIndex = match.index + match[0].length;
+  }
+
+  if (lastIndex < htmlFragment.length) {
+    const after = decodeHtmlEntities(
+      htmlFragment.slice(lastIndex).replace(/<[^>]*>/g, " ")
+    ).replace(/\s+/g, " ");
+    if (after) {
+      segments.push({ type: "text", text: after });
+    }
+  }
+
+  if (segments.length === 0) {
+    const plain = stripTagsAndNormalize(htmlFragment);
+    return plain ? [{ type: "text", text: plain }] : [];
+  }
+
+  // Trim leading/trailing whitespace on boundary text nodes
+  if (segments[0]?.type === "text") {
+    segments[0] = { type: "text", text: segments[0].text.trimStart() };
+  }
+  const last = segments[segments.length - 1];
+  if (last?.type === "text") {
+    segments[segments.length - 1] = {
+      type: "text",
+      text: last.text.trimEnd(),
+    };
+  }
+
+  return segments.filter((s) => s.text.length > 0);
+}
+
+function makeHeadingId(text: string, used: Set<string>, index: number): string {
+  const base =
+    text
+      .toLowerCase()
+      .normalize("NFKD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9\u0980-\u09ff]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 60) || `section-${index + 1}`;
+
+  let candidate = base;
+  let suffix = 2;
+  while (used.has(candidate)) {
+    candidate = `${base}-${suffix}`;
+    suffix += 1;
+  }
+  used.add(candidate);
+  return candidate;
 }
 
 export function parseMarkdownToBlocks(markdown: string): BodyBlock[] {
@@ -46,22 +179,33 @@ export function parseMarkdownToBlocks(markdown: string): BodyBlock[] {
   if (!normalized) return [];
 
   const blocks: BodyBlock[] = [];
+  const usedHeadingIds = new Set<string>();
   const lines = normalized.split("\n");
   let paragraphLines: string[] = [];
   let listItems: string[] = [];
+  let listItemSegments: InlineSegment[][] = [];
 
   const flushParagraph = () => {
     if (paragraphLines.length > 0) {
-      const text = stripInlineMarkdown(paragraphLines.join(" "));
-      if (text) blocks.push({ type: "paragraph", text });
+      const joined = paragraphLines.join(" ");
+      const text = stripInlineMarkdown(joined);
+      if (text) {
+        const segments = parseInlineMarkdownSegments(joined);
+        blocks.push({ type: "paragraph", text, segments });
+      }
       paragraphLines = [];
     }
   };
 
   const flushList = () => {
     if (listItems.length > 0) {
-      blocks.push({ type: "list", items: listItems });
+      blocks.push({
+        type: "list",
+        items: listItems,
+        itemSegments: listItemSegments,
+      });
       listItems = [];
+      listItemSegments = [];
     }
   };
 
@@ -73,12 +217,20 @@ export function parseMarkdownToBlocks(markdown: string): BodyBlock[] {
       continue;
     }
 
-    const headingMatch = /^#{1,4}\s+(.+)$/.exec(line);
+    const headingMatch = /^(#{1,4})\s+(.+)$/.exec(line);
     if (headingMatch) {
       flushParagraph();
       flushList();
-      const text = stripInlineMarkdown(headingMatch[1]);
-      if (text) blocks.push({ type: "heading", text });
+      const level: 2 | 3 = headingMatch[1].length >= 3 ? 3 : 2;
+      const text = stripInlineMarkdown(headingMatch[2]);
+      if (text) {
+        blocks.push({
+          type: "heading",
+          text,
+          level,
+          id: makeHeadingId(text, usedHeadingIds, blocks.length),
+        });
+      }
       continue;
     }
 
@@ -94,8 +246,12 @@ export function parseMarkdownToBlocks(markdown: string): BodyBlock[] {
     const listMatch = /^(?:[-*+]|\d+\.)\s+(.+)$/.exec(line);
     if (listMatch) {
       flushParagraph();
-      const text = stripInlineMarkdown(listMatch[1]);
-      if (text) listItems.push(text);
+      const rawItem = listMatch[1];
+      const text = stripInlineMarkdown(rawItem);
+      if (text) {
+        listItems.push(text);
+        listItemSegments.push(parseInlineMarkdownSegments(rawItem));
+      }
       continue;
     }
 
@@ -116,8 +272,8 @@ export function parseHtmlToBlocks(html: string): BodyBlock[] {
     .replace(/<!--[\s\S]*?-->/g, " ");
 
   const blocks: BodyBlock[] = [];
-  const tokenRegex =
-    /<(h[1-4]|p|blockquote|ul|ol)[^>]*>([\s\S]*?)<\/\1>/gi;
+  const usedHeadingIds = new Set<string>();
+  const tokenRegex = /<(h[1-4]|p|blockquote|ul|ol)[^>]*>([\s\S]*?)<\/\1>/gi;
 
   let match: RegExpExecArray | null;
   while ((match = tokenRegex.exec(sanitized)) !== null) {
@@ -126,14 +282,18 @@ export function parseHtmlToBlocks(html: string): BodyBlock[] {
 
     if (tag === "ul" || tag === "ol") {
       const items: string[] = [];
+      const itemSegments: InlineSegment[][] = [];
       const liRegex = /<li[^>]*>([\s\S]*?)<\/li>/gi;
       let liMatch: RegExpExecArray | null;
       while ((liMatch = liRegex.exec(inner)) !== null) {
         const text = stripTagsAndNormalize(liMatch[1]);
-        if (text) items.push(text);
+        if (text) {
+          items.push(text);
+          itemSegments.push(parseInlineHtmlSegments(liMatch[1]));
+        }
       }
       if (items.length > 0) {
-        blocks.push({ type: "list", items });
+        blocks.push({ type: "list", items, itemSegments });
       }
       continue;
     }
@@ -142,18 +302,32 @@ export function parseHtmlToBlocks(html: string): BodyBlock[] {
     if (!text) continue;
 
     if (tag.startsWith("h")) {
-      blocks.push({ type: "heading", text });
+      const level: 2 | 3 = tag === "h3" || tag === "h4" ? 3 : 2;
+      blocks.push({
+        type: "heading",
+        text,
+        level,
+        id: makeHeadingId(text, usedHeadingIds, blocks.length),
+      });
     } else if (tag === "blockquote") {
       blocks.push({ type: "blockquote", text });
     } else {
-      blocks.push({ type: "paragraph", text });
+      blocks.push({
+        type: "paragraph",
+        text,
+        segments: parseInlineHtmlSegments(inner),
+      });
     }
   }
 
   if (blocks.length === 0) {
     const fallback = stripTagsAndNormalize(sanitized);
     if (fallback) {
-      blocks.push({ type: "paragraph", text: fallback });
+      blocks.push({
+        type: "paragraph",
+        text: fallback,
+        segments: parseInlineHtmlSegments(sanitized),
+      });
     }
   }
 
@@ -165,7 +339,11 @@ export function parseArticleBody(input: BodyInput): BodyBlock[] {
     return input.body_blocks
       .map((item) => stripTagsAndNormalize(item))
       .filter(Boolean)
-      .map((text) => ({ type: "paragraph" as const, text }));
+      .map((text) => ({
+        type: "paragraph" as const,
+        text,
+        segments: parseInlineMarkdownSegments(text),
+      }));
   }
 
   if (input.body_markdown && input.body_markdown.trim().length > 0) {

@@ -1,10 +1,16 @@
 import mongoose, { Model, Schema, Types } from "mongoose";
 
+export interface ArticleFaqDoc {
+  question: string;
+  answer: string;
+}
+
 export interface ArticleTranslationDoc {
   title: string;
   subtitle?: string;
   summary: string;
   key_points?: string[];
+  faqs?: ArticleFaqDoc[];
   body_blocks?: string[];
   body_markdown?: string;
   body_html?: string;
@@ -33,6 +39,7 @@ export interface ArticleDoc {
   tags: string[];
   author_name: string;
   author_role: string;
+  author_bio?: string;
   reading_time_minutes: number;
   published_at?: Date;
   cover_image: string;
@@ -40,6 +47,9 @@ export interface ArticleDoc {
   cover_image_caption?: string;
   cover_image_credit: string;
   social_card_image?: string;
+  canonical_url?: string;
+  noindex?: boolean;
+  previous_slugs?: string[];
   sources: ArticleSourceDoc[];
   division?: string;
   district?: string;
@@ -49,12 +59,21 @@ export interface ArticleDoc {
   updatedAt: Date;
 }
 
+const FaqSchema = new Schema<ArticleFaqDoc>(
+  {
+    question: { type: String, required: true, trim: true, maxlength: 240 },
+    answer: { type: String, required: true, trim: true, maxlength: 1200 },
+  },
+  { _id: false }
+);
+
 const TranslationSchema = new Schema<ArticleTranslationDoc>(
   {
     title: { type: String, required: true, trim: true, maxlength: 160 },
     subtitle: { type: String, trim: true, maxlength: 240 },
     summary: { type: String, required: true, trim: true, maxlength: 400 },
     key_points: { type: [String], default: [] },
+    faqs: { type: [FaqSchema], default: [] },
     body_blocks: { type: [String], default: undefined },
     body_markdown: { type: String },
     body_html: { type: String },
@@ -122,6 +141,7 @@ const ArticleSchema = new Schema<ArticleDoc>(
       trim: true,
       maxlength: 80,
     },
+    author_bio: { type: String, trim: true, maxlength: 400 },
     reading_time_minutes: { type: Number, default: 4, min: 1, max: 60 },
     published_at: { type: Date, index: true },
     cover_image: { type: String, required: true, trim: true },
@@ -134,6 +154,9 @@ const ArticleSchema = new Schema<ArticleDoc>(
       maxlength: 100,
     },
     social_card_image: { type: String, trim: true },
+    canonical_url: { type: String, trim: true, maxlength: 500 },
+    noindex: { type: Boolean, default: false },
+    previous_slugs: { type: [String], default: [], index: true },
     sources: { type: [SourceSchema], default: [] },
     division: { type: String, trim: true },
     district: { type: String, trim: true },

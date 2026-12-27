@@ -8,6 +8,7 @@ import { EDITION_INFO } from "@/data/broadsheet";
 import { useBookmarks } from "@/components/BookmarkProvider";
 import { usePaper } from "@/components/PaperProvider";
 import { SearchDialog } from "@/components/SearchDialog";
+import { TrackedCtaLink } from "@/components/TrackedCtaLink";
 
 const SECTION_LINKS = [
   { href: "/", label: "Front Page" },
@@ -62,9 +63,14 @@ export function SiteHeader() {
             Clippings ({hydrated ? savedSlugs.length : 0})
           </Link>
           <span aria-hidden="true">·</span>
-          <Link href="/subscribe" className="text-[var(--cobalt)] hover:underline font-medium">
+          <TrackedCtaLink
+            href="/subscribe"
+            label="header_home_delivery"
+            location="site_header"
+            className="text-[var(--cobalt)] hover:underline font-medium"
+          >
             Home delivery
-          </Link>
+          </TrackedCtaLink>
         </div>
       </div>
 

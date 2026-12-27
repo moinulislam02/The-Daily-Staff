@@ -2,6 +2,14 @@ import Link from "next/link";
 import { Article } from "@/data/articles";
 import { getArticlePrintMeta } from "@/lib/articles";
 import { EditorialPhoto } from "@/components/EditorialPhoto";
+import { slugifyAuthor } from "@/lib/seo";
+
+const dateFormatter = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+  timeZone: "Asia/Dhaka",
+});
 
 export function BelowTheFoldGrid({ stories }: { stories: Article[] }) {
   return (
@@ -18,7 +26,7 @@ export function BelowTheFoldGrid({ stories }: { stories: Article[] }) {
               className="group flex flex-col justify-between border-b border-[var(--rule)] pb-4 sm:border-b-0 sm:pb-0"
             >
               <div>
-                <Link href={`/article/${item.slug}`} className="block">
+                <Link href={`/en/news/${item.slug}`} className="block">
                   <EditorialPhoto
                     src={item.image}
                     alt={item.title}
@@ -27,17 +35,28 @@ export function BelowTheFoldGrid({ stories }: { stories: Article[] }) {
                   />
                 </Link>
                 <p className="mt-2.5 font-mono-meta text-[13px] font-semibold uppercase tracking-widest text-[var(--vermilion)]">
-                  {item.kicker || item.category}
+                  <Link href={`/category/${item.category}`} className="hover:underline">
+                    {item.kicker || item.category}
+                  </Link>
                 </p>
                 <h2 className="mt-1 font-editorial text-[23px] sm:text-[24px] font-bold leading-[1.18] tracking-[-0.01em] text-[var(--ink)] group-hover:text-[var(--cobalt)] line-clamp-2">
-                  <Link href={`/article/${item.slug}`}>{item.title}</Link>
+                  <Link href={`/en/news/${item.slug}`}>{item.title}</Link>
                 </h2>
                 <p className="mt-1.5 font-sans text-[15.5px] leading-relaxed text-[var(--ink-muted)] line-clamp-2">
                   {item.excerpt}
                 </p>
+                <p className="mt-2 font-mono-meta text-[12px] text-[var(--ink-muted)]">
+                  <Link
+                    href={`/author/${slugifyAuthor(item.author.name)}`}
+                    className="hover:text-[var(--cobalt)] hover:underline"
+                  >
+                    {item.author.name}
+                  </Link>{" "}
+                  · <time dateTime={item.publishedAt}>{dateFormatter.format(new Date(item.publishedAt))}</time>
+                </p>
               </div>
               <Link
-                href={`/article/${item.slug}`}
+                href={`/en/news/${item.slug}`}
                 className="mt-2 inline-block font-mono-meta text-[13.5px] font-medium text-[var(--cobalt)] hover:underline"
               >
                 Continued on p. {meta.pageNumber} &rarr;

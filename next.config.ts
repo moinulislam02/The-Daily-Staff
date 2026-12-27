@@ -3,6 +3,21 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
+  trailingSlash: false,
+  async redirects() {
+    return [
+      {
+        source: "/category/tech",
+        destination: "/category/tech-startup",
+        permanent: true,
+      },
+      {
+        source: "/article/:slug",
+        destination: "/en/news/:slug",
+        permanent: true,
+      },
+    ];
+  },
   images: {
     formats: ["image/avif", "image/webp"],
     qualities: [75, 85],

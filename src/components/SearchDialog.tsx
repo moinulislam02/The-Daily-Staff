@@ -85,9 +85,9 @@ export function SearchDialog({ open, onClose }: SearchDialogProps) {
           <p className="font-mono-meta text-[10px] uppercase tracking-widest text-[var(--vermilion)]">
             Newspaper Archive
           </p>
-          <h1 id="morgue-dialog-title" className="font-editorial text-xl font-bold text-[var(--ink)]">
+          <h2 id="morgue-dialog-title" className="font-editorial text-xl font-bold text-[var(--ink)]">
             The Morgue — Search The Daily Staff
-          </h1>
+          </h2>
         </div>
         <button
           type="button"
@@ -149,7 +149,7 @@ export function SearchDialog({ open, onClose }: SearchDialogProps) {
               return (
                 <li key={item.slug} className="py-3 first:pt-0 last:pb-0">
                   <Link
-                    href={`/article/${item.slug}`}
+                    href={`/en/news/${item.slug}`}
                     onClick={() => onClose()}
                     className="group flex items-start justify-between gap-4"
                   >
@@ -157,9 +157,9 @@ export function SearchDialog({ open, onClose }: SearchDialogProps) {
                       <p className="font-mono-meta text-[10px] uppercase tracking-wider text-[var(--vermilion)]">
                         {item.kicker || item.category} · p. {meta.pageNumber}
                       </p>
-                      <h2 className="mt-0.5 font-editorial text-base font-bold leading-snug text-[var(--ink)] group-hover:text-[var(--cobalt)]">
+                      <h3 className="mt-0.5 font-editorial text-base font-bold leading-snug text-[var(--ink)] group-hover:text-[var(--cobalt)]">
                         {item.title}
-                      </h2>
+                      </h3>
                       <p className="mt-0.5 font-editorial text-xs text-[var(--ink-muted)] line-clamp-1">
                         {item.excerpt}
                       </p>

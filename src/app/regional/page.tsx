@@ -5,11 +5,23 @@ import { DIVISIONS } from "@/data/divisions";
 import { getArticlePrintMeta, getRegionalArticles } from "@/lib/articles";
 import { RegionalFilterBar } from "@/components/home/RegionalFilterBar";
 import { EditorialPhoto } from "@/components/EditorialPhoto";
+import { Breadcrumbs } from "@/components/Breadcrumbs";
+import { SITE_NAME, slugifyAuthor } from "@/lib/seo";
 
 export const metadata: Metadata = {
   title: "Regional Dispatches",
   description:
     "Dispatches filed by bureau correspondents across all eight divisions of Bangladesh.",
+  alternates: {
+    canonical: "/regional",
+  },
+  openGraph: {
+    title: `Regional Dispatches | ${SITE_NAME}`,
+    description:
+      "Dispatches filed by bureau correspondents across all eight divisions of Bangladesh.",
+    url: "/regional",
+    type: "website",
+  },
 };
 
 async function RegionalResults({
@@ -79,39 +91,55 @@ async function RegionalResults({
         <div className="grid grid-cols-1 gap-x-6 gap-y-7 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {articles.map((item) => {
             const meta = getArticlePrintMeta(item.slug);
+            const dateLabel = new Intl.DateTimeFormat("en-US", {
+              month: "short",
+              day: "numeric",
+              year: "numeric",
+              timeZone: "Asia/Dhaka",
+            }).format(new Date(item.publishedAt));
             return (
               <article
                 key={item.slug}
                 className="group flex flex-col justify-between border-b border-[var(--rule)] pb-5 sm:border-b-0 sm:pb-0"
               >
                 <div>
-                  <Link href={`/article/${item.slug}`} className="block">
+                  <Link href={`/en/news/${item.slug}`} className="block">
                     <EditorialPhoto
                       src={item.image}
                       alt={item.title}
-                      caption={item.imageCaption}
-                      credit={item.imageCredit}
                       sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, (max-width: 1280px) 33vw, 25vw"
                       aspectClass="aspect-[16/10]"
                     />
                   </Link>
                   <div className="mt-3 flex items-center justify-between font-mono-meta text-[12.5px] uppercase tracking-wider">
-                    <span className="text-[var(--vermilion)] font-semibold">
+                    <Link
+                      href={`/category/${item.category}`}
+                      className="text-[var(--vermilion)] font-semibold hover:underline"
+                    >
                       {item.kicker || item.category}
-                    </span>
+                    </Link>
                     <span className="text-[var(--ink-muted)]">
                       {item.district || item.division}
                     </span>
                   </div>
                   <h2 className="mt-1 font-editorial text-[22px] font-bold leading-snug text-[var(--ink)] group-hover:text-[var(--cobalt)] line-clamp-2">
-                    <Link href={`/article/${item.slug}`}>{item.title}</Link>
+                    <Link href={`/en/news/${item.slug}`}>{item.title}</Link>
                   </h2>
                   <p className="mt-1.5 font-sans text-[15.5px] leading-relaxed text-[var(--ink-muted)] line-clamp-2">
                     {item.excerpt}
                   </p>
+                  <p className="mt-2 font-mono-meta text-[12px] text-[var(--ink-muted)]">
+                    <Link
+                      href={`/author/${slugifyAuthor(item.author.name)}`}
+                      className="hover:text-[var(--cobalt)] hover:underline"
+                    >
+                      {item.author.name}
+                    </Link>{" "}
+                    · <time dateTime={item.publishedAt}>{dateLabel}</time>
+                  </p>
                 </div>
                 <Link
-                  href={`/article/${item.slug}`}
+                  href={`/en/news/${item.slug}`}
                   className="mt-2.5 inline-block font-mono-meta text-[13.5px] text-[var(--cobalt)] hover:underline"
                 >
                   Continued on p. {meta.pageNumber} &rarr;
@@ -132,6 +160,13 @@ export default function RegionalPage({
 }) {
   return (
     <div className="py-6">
+      <Breadcrumbs
+        className="mb-4"
+        items={[
+          { name: "Front Page", href: "/" },
+          { name: "Regional Dispatches" },
+        ]}
+      />
       <div className="mb-6 border-b-2 border-[var(--ink)] pb-4">
         <p className="font-mono-meta text-[11px] uppercase tracking-widest text-[var(--vermilion)]">
           Bureau Network

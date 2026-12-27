@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import type { Metadata } from "next";
 import { TheWireBar } from "@/components/home/TheWireBar";
 import { LeadBand } from "@/components/home/LeadBand";
 import { BelowTheFoldGrid } from "@/components/home/BelowTheFoldGrid";
@@ -6,8 +7,16 @@ import { TodaysEditionBand } from "@/components/home/TodaysEditionBand";
 import { MoreStoriesGrid } from "@/components/home/MoreStoriesGrid";
 import { BriefsAndHistoryBand } from "@/components/home/BriefsAndHistoryBand";
 import { BackPageBand } from "@/components/home/BackPageBand";
+import { JsonLd } from "@/components/JsonLd";
 import { getArticlesByRole } from "@/lib/articles";
 import { getLiveAllArticles } from "@/lib/articles-service";
+import { buildOrganizationJsonLd, buildWebSiteJsonLd } from "@/lib/seo";
+
+export const metadata: Metadata = {
+  alternates: {
+    canonical: "/",
+  },
+};
 
 async function FrontPageEdition() {
   const all = await getLiveAllArticles();
@@ -50,15 +59,18 @@ async function FrontPageEdition() {
 
 export default function HomePage() {
   return (
-    <Suspense
-      fallback={
-        <div className="py-8 animate-pulse space-y-6">
-          <div className="h-10 w-full bg-[var(--ink-wash)]" />
-          <div className="h-96 w-full bg-[var(--ink-wash)]" />
-        </div>
-      }
-    >
-      <FrontPageEdition />
-    </Suspense>
+    <>
+      <JsonLd data={[buildOrganizationJsonLd(), buildWebSiteJsonLd()]} />
+      <Suspense
+        fallback={
+          <div className="py-8 animate-pulse space-y-6">
+            <div className="h-10 w-full bg-[var(--ink-wash)]" />
+            <div className="h-96 w-full bg-[var(--ink-wash)]" />
+          </div>
+        }
+      >
+        <FrontPageEdition />
+      </Suspense>
+    </>
   );
 }

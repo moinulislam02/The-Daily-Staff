@@ -1,9 +1,26 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { EDITION_INFO } from "@/data/broadsheet";
+import { Breadcrumbs } from "@/components/Breadcrumbs";
+import { JsonLd } from "@/components/JsonLd";
+import { TrackedEmailLink } from "@/components/TrackedEmailLink";
+import { TrackedCtaLink } from "@/components/TrackedCtaLink";
+import { SITE_NAME, buildOrganizationJsonLd } from "@/lib/seo";
 
 export const metadata: Metadata = {
   title: "Staff & Standards",
-  description: "Newsroom standards, masthead leadership, and editorial ethics of The Daily Staff.",
+  description:
+    "Newsroom standards, masthead leadership, and editorial ethics of The Daily Staff.",
+  alternates: {
+    canonical: "/about",
+  },
+  openGraph: {
+    title: `Staff & Standards | ${SITE_NAME}`,
+    description:
+      "Newsroom standards, masthead leadership, and editorial ethics of The Daily Staff.",
+    url: "/about",
+    type: "website",
+  },
 };
 
 const LEADERSHIP = [
@@ -18,6 +35,14 @@ const LEADERSHIP = [
 export default function AboutPage() {
   return (
     <div className="py-6 max-w-4xl">
+      <JsonLd data={buildOrganizationJsonLd()} />
+      <Breadcrumbs
+        className="mb-4"
+        items={[
+          { name: "Front Page", href: "/" },
+          { name: "Staff & Standards" },
+        ]}
+      />
       <div className="border-b-2 border-[var(--ink)] pb-4">
         <p className="font-mono-meta text-[11px] uppercase tracking-widest text-[var(--vermilion)]">
           Editorial Charter
@@ -26,7 +51,7 @@ export default function AboutPage() {
           Staff &amp; Standards
         </h1>
         <p className="mt-2 font-sans text-[16.5px] text-[var(--ink-muted)]">
-          Accurate, independent English-language journalism from Karwan Bazar, Dhaka since 1991.
+          Accurate, independent English-language journalism since 1991.
         </p>
       </div>
 
@@ -48,8 +73,14 @@ export default function AboutPage() {
             <p className="font-mono-meta text-[11px] uppercase tracking-wider text-[var(--vermilion)] font-semibold">
               Newsroom Desk
             </p>
-            <p>Letters &amp; Tips: letters@dailystaff.local</p>
-            <p>64–65 Kazi Nazrul Islam Avenue, Karwan Bazar, Dhaka 1215</p>
+            <p>
+              Letters &amp; Tips:{" "}
+              <TrackedEmailLink
+                email={EDITION_INFO.email}
+                location="about_page"
+                className="font-mono-meta text-xs text-[var(--cobalt)] hover:underline"
+              />
+            </p>
           </div>
         </div>
 
@@ -70,12 +101,14 @@ export default function AboutPage() {
                 </li>
               ))}
             </ul>
-            <Link
+            <TrackedCtaLink
               href="/subscribe"
+              label="about_support_home_delivery"
+              location="about_sidebar"
               className="mt-4 block w-full bg-[var(--ink)] py-2 text-center font-mono-meta text-xs uppercase tracking-wider text-[var(--paper)]"
             >
               Support Home Delivery
-            </Link>
+            </TrackedCtaLink>
           </div>
         </aside>
       </div>

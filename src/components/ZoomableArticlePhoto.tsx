@@ -96,9 +96,9 @@ export function ZoomableArticlePhoto({
         className="m-auto w-[min(95vw,64rem)] max-h-[92dvh] rounded-none border-2 border-[var(--ink)] bg-[var(--paper)] p-0 text-[var(--ink)] shadow-2xl open:flex open:flex-col"
       >
         <div className="flex items-center justify-between gap-4 border-b border-[var(--ink)] bg-[var(--ink-wash)] px-5 py-3">
-          <h1 id="article-lightbox-title" className="font-editorial text-lg font-bold text-[var(--ink)] truncate">
+          <h2 id="article-lightbox-title" className="font-editorial text-lg font-bold text-[var(--ink)] truncate">
             {alt}
-          </h1>
+          </h2>
           <button
             type="button"
             onClick={() => dialogRef.current?.close()}

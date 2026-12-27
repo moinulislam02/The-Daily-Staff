@@ -2,7 +2,7 @@ export const EDITION_INFO = {
   issueNumber: 215,
   dateLabel: "December 1, 2026",
   motto: "Dhaka's independent daily, every morning since 1991",
-  address: "64–65 Kazi Nazrul Islam Avenue, Dhaka · letters@dailystaff.local",
+  email: "hello@thedailystaff.com",
   price: "৳20 in shops · free online",
   insideSummary:
     "Inside: coastal farmland warning; Padma rail freight; Dhaka letters; what's on.",
@@ -60,7 +60,7 @@ export const ON_THIS_DAY = [
   },
   {
     year: "1991",
-    text: "The Daily Staff prints its inaugural twelve-page broadsheet edition from Karwan Bazar, selling out 4,000 copies before noon.",
+    text: "The Daily Staff prints its inaugural twelve-page broadsheet edition, selling out 4,000 copies before noon.",
   },
 ];
 

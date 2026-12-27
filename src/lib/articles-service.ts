@@ -8,6 +8,7 @@ import { tryConnectDB } from "@/lib/mongodb";
 import {
   ArticleModel,
   type ArticleDoc,
+  type ArticleFaqDoc,
   type ArticleSourceDoc,
 } from "@/models/Article";
 import {
@@ -15,18 +16,24 @@ import {
   parseArticleBody,
   type BodyBlock,
 } from "@/lib/article-body";
+import { slugifyAuthor } from "@/lib/seo";
 
 export interface UnifiedArticle extends Article {
   subcategory?: string;
   subcategoryName?: string;
   subtitle?: string;
   keyPoints?: string[];
+  faqs?: ArticleFaqDoc[];
   bodyBlocks?: BodyBlock[];
   sources?: ArticleSourceDoc[];
   metaTitle?: string;
   metaDescription?: string;
   socialCardImage?: string;
   coverImageAlt?: string;
+  canonicalUrl?: string;
+  noindex?: boolean;
+  updatedAt?: string;
+  authorBio?: string;
   hasBangla?: boolean;
   fromDb?: boolean;
 }
@@ -81,6 +88,9 @@ function mapDocToUnifiedArticle(
   const publishedIso = doc.published_at
     ? new Date(doc.published_at).toISOString()
     : new Date(doc.createdAt).toISOString();
+  const updatedIso = doc.updatedAt
+    ? new Date(doc.updatedAt).toISOString()
+    : publishedIso;
 
   const quoteBlock = blocks.find((b) => b.type === "blockquote");
 
@@ -95,6 +105,10 @@ function mapDocToUnifiedArticle(
     content: plainParagraphs.length > 0 ? plainParagraphs : [active.summary],
     bodyBlocks: blocks,
     keyPoints: active.key_points ?? [],
+    faqs: (active.faqs ?? []).map((f) => ({
+      question: f.question,
+      answer: f.answer,
+    })),
     sources: (doc.sources ?? []).map((s) => ({
       publisher: s.publisher,
       url: s.url,
@@ -107,7 +121,9 @@ function mapDocToUnifiedArticle(
       name: doc.author_name,
       role: doc.author_role || "Staff Correspondent",
     },
+    authorBio: doc.author_bio,
     publishedAt: publishedIso,
+    updatedAt: updatedIso,
     relativeTime: formatRelativeTime(publishedIso),
     readTime: `${doc.reading_time_minutes || 4} min read`,
     image: doc.cover_image,
@@ -115,6 +131,8 @@ function mapDocToUnifiedArticle(
     imageCredit: doc.cover_image_credit || "The Daily Staff",
     coverImageAlt: doc.cover_image_alt,
     socialCardImage: doc.social_card_image,
+    canonicalUrl: doc.canonical_url,
+    noindex: Boolean(doc.noindex),
     metaTitle: active.meta_title,
     metaDescription: active.meta_description,
     tags: doc.tags ?? [],
@@ -181,6 +199,56 @@ export async function getLiveArticleBySlug(
 
   const seed = ARTICLES.find((a) => a.slug === slug);
   return seed ? mapSeedArticle(seed) : null;
+}
+
+export async function getLiveRedirectSlug(
+  oldSlug: string
+): Promise<string | null> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("articles");
+
+  const conn = await tryConnectDB();
+  if (!conn) return null;
+
+  try {
+    const doc = await ArticleModel.findOne({
+      previous_slugs: oldSlug.toLowerCase(),
+      status: "published",
+    })
+      .select({ slug: 1 })
+      .lean<{ slug: string } | null>();
+    return doc?.slug ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export async function getLiveArticlesByAuthorSlug(authorSlug: string): Promise<{
+  authorName: string;
+  authorRole: string;
+  authorBio?: string;
+  articles: UnifiedArticle[];
+} | null> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("articles");
+
+  const normalized = authorSlug.trim().toLowerCase();
+  const all = await getLiveAllArticles();
+  const matched = all.filter(
+    (a) => slugifyAuthor(a.author.name) === normalized
+  );
+  if (matched.length === 0) return null;
+
+  const primary = matched[0];
+  const bioArticle = matched.find((a) => a.authorBio);
+  return {
+    authorName: primary.author.name,
+    authorRole: primary.author.role,
+    authorBio: bioArticle?.authorBio,
+    articles: matched,
+  };
 }
 
 export async function getLiveArticlesByCategory(
