@@ -81,6 +81,11 @@ export default function RootLayout({
             gtag('js', new Date());
           `}
         </Script>
+        <Script
+          src="https://analytics.ahrefs.com/analytics.js"
+          data-key="Qku4CUDGl201n+kKGRbJlA"
+          strategy="afterInteractive"
+        />
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:bg-[var(--ink)] focus:px-4 focus:py-2 focus:font-mono-meta focus:text-xs focus:text-[var(--paper)]"
